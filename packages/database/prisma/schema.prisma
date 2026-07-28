@@ -1,0 +1,285 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BadgeRuleType {
+  CREDIT_POINTS
+  SOLVED_ANSWERS
+  POST_COUNT
+  VOTE_COUNT
+}
+
+enum ReportStatus {
+  PENDING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                 String         @id @default(uuid())
+  username           String         @unique
+  email              String         @unique
+  passwordHash       String
+  avatarUrl          String?
+  bio                String?
+  creditPoints       Int            @default(0)
+  role               UserRole       @default(MEMBER)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  
+  // Relations
+  posts              Post[]
+  questions          Question[]
+  answers            Answer[]
+  comments           Comment[]
+  votes              Vote[]
+  badges             UserBadge[]
+  reports            Report[]
+  receivedNotifications Notification[] @relation("UserNotifications")
+  sentNotifications     Notification[] @relation("SentNotifications")
+
+  @@index([role])
+  @@index([creditPoints(sort: Desc)])
+}
+
+model Post {
+  id            String     @id @default(uuid())
+  title         String
+  slug          String     @unique
+  content       String     @db.Text
+  coverImageUrl String?
+  mediaUrls     String[]   @default([])
+  status        PostStatus @default(DRAFT)
+  locale        String     @default("vi")
+  authorId      String
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relations
+  comments      Comment[]
+  votes         Vote[]
+  reports       Report[]
+  tags          Tag[]      @relation("PostTags")
+
+  @@index([authorId])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  questions   Question[]
+}
+
+model Question {
+  id         String   @id @default(uuid())
+  title      String
+  slug       String   @unique
+  content    String   @db.Text
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  answers    Answer[]
+  votes      Vote[]
+  reports    Report[]
+  tags       Tag[]    @relation("QuestionTags")
+
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Answer {
+  id             String    @id @default(uuid())
+  content        String    @db.Text
+  isSolved       Boolean   @default(false)
+  questionId     String
+  question       Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentAnswerId String?
+  parentAnswer   Answer?   @relation("AnswerThreads", fields: [parentAnswerId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  childAnswers   Answer[]  @relation("AnswerThreads")
+  comments       Comment[]
+  votes          Vote[]
+  reports        Report[]
+
+  @@index([questionId])
+  @@index([authorId])
+  @@index([parentAnswerId])
+  @@index([isSolved])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Comment {
+  id              String    @id @default(uuid())
+  content         String    @db.Text
+  authorId        String
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  postId          String?
+  post            Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  answerId        String?
+  answer          Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  parentCommentId String?
+  parentComment   Comment?  @relation("CommentThreads", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  childComments   Comment[] @relation("CommentThreads")
+  votes           Vote[]
+  reports         Report[]
+
+  @@index([authorId])
+  @@index([postId])
+  @@index([answerId])
+  @@index([parentCommentId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Vote {
+  id         String    @id @default(uuid())
+  value      Int       // 1 for upvote, -1 for downvote
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId     String?
+  post       Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  questionId String?
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answerId   String?
+  answer     Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  commentId  String?
+  comment    Comment?  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // A user can vote once per specific entity type
+  @@unique([userId, postId])
+  @@unique([userId, questionId])
+  @@unique([userId, answerId])
+  @@unique([userId, commentId])
+  
+  @@index([userId])
+  @@index([postId])
+  @@index([questionId])
+  @@index([answerId])
+  @@index([commentId])
+}
+
+model Tag {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  posts       Post[]     @relation("PostTags")
+  questions   Question[] @relation("QuestionTags")
+}
+
+model Badge {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  description String
+  iconUrl     String?
+  targetValue Int
+  ruleType    BadgeRuleType
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedAt DateTime @default(now())
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@index([badgeId])
+}
+
+model Report {
+  id         String       @id @default(uuid())
+  reason     String
+  details    String?      @db.Text
+  status     ReportStatus @default(PENDING)
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  postId     String?
+  post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  questionId String?
+  question   Question?    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answerId   String?
+  answer     Answer?      @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  commentId  String?
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([reporterId])
+  @@index([status])
+  @@index([postId])
+  @@index([questionId])
+  @@index([answerId])
+  @@index([commentId])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  type       String   // e.g. "NEW_ANSWER", "MARK_SOLVED", "VOTE_UP", "NEW_BADGE", "MENTION"
+  title      String
+  message    String
+  isRead     Boolean  @default(false)
+  userId     String
+  user       User     @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  senderId   String?
+  sender     User?    @relation("SentNotifications", fields: [senderId], references: [id], onDelete: SetNull)
+  entityId   String?  // ID of the related object
+  entityType String?  // e.g. "POST", "QUESTION"
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt(sort: Desc)])
+}
