@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -6,6 +7,9 @@ async function bootstrap() {
   
   // Enable global API prefix
   app.setGlobalPrefix('api');
+
+  // Enable global validation pipe
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
 
   // Enable CORS
   app.enableCors({

@@ -1,0 +1,176 @@
+'use client';
+
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { authApi, ApiError } from '@/lib/api';
+
+interface User {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  avatarUrl: string | null;
+}
+
+interface AuthContextType {
+  user: User | null;
+  accessToken: string | null;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  loginWithTokens: (accessToken: string, refreshToken: string) => Promise<void>;
+  register: (username: string, email: string, password: string) => Promise<{ message: string }>;
+  verifyEmail: (token: string) => Promise<{ message: string; accessToken?: string; refreshToken?: string; user?: User }>;
+  logout: () => Promise<void>;
+  forgotPassword: (email: string) => Promise<{ message: string }>;
+  resetPassword: (token: string, newPassword: string) => Promise<{ message: string }>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const TOKEN_KEY = 'lensmath_access_token';
+const REFRESH_KEY = 'lensmath_refresh_token';
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const clearAuth = useCallback(() => {
+    setUser(null);
+    setAccessToken(null);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+  }, []);
+
+  // Try to restore session on mount
+  useEffect(() => {
+    const restore = async () => {
+      const storedToken = localStorage.getItem(TOKEN_KEY);
+      if (!storedToken) {
+        setIsLoading(false);
+        return;
+      }
+      try {
+        const profile = await authApi.getProfile(storedToken);
+        setUser({
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          role: profile.role,
+          avatarUrl: profile.avatarUrl,
+        });
+        setAccessToken(storedToken);
+      } catch {
+        // Token expired? Try refresh
+        const refreshToken = localStorage.getItem(REFRESH_KEY);
+        if (refreshToken) {
+          try {
+            const result = await authApi.refresh(refreshToken);
+            localStorage.setItem(TOKEN_KEY, result.accessToken);
+            localStorage.setItem(REFRESH_KEY, result.refreshToken);
+            setAccessToken(result.accessToken);
+            const profile = await authApi.getProfile(result.accessToken);
+            setUser({
+              id: profile.id,
+              username: profile.username,
+              email: profile.email,
+              role: profile.role,
+              avatarUrl: profile.avatarUrl,
+            });
+          } catch {
+            clearAuth();
+          }
+        } else {
+          clearAuth();
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    restore();
+  }, [clearAuth]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const result = await authApi.login({ email, password });
+    localStorage.setItem(TOKEN_KEY, result.accessToken);
+    localStorage.setItem(REFRESH_KEY, result.refreshToken);
+    setAccessToken(result.accessToken);
+    setUser(result.user);
+  }, []);
+
+  /**
+   * loginWithTokens: Dùng khi đã có accessToken + refreshToken (OAuth callback, verify-email).
+   * Lưu tokens vào localStorage và fetch profile để set user state.
+   */
+  const loginWithTokens = useCallback(async (newAccessToken: string, newRefreshToken: string) => {
+    localStorage.setItem(TOKEN_KEY, newAccessToken);
+    localStorage.setItem(REFRESH_KEY, newRefreshToken);
+    setAccessToken(newAccessToken);
+    const profile = await authApi.getProfile(newAccessToken);
+    setUser({
+      id: profile.id,
+      username: profile.username,
+      email: profile.email,
+      role: profile.role,
+      avatarUrl: profile.avatarUrl,
+    });
+  }, []);
+
+  const register = useCallback(async (username: string, email: string, password: string) => {
+    const result = await authApi.register({ username, email, password });
+    return result as { message: string };
+  }, []);
+
+  const verifyEmail = useCallback(async (token: string) => {
+    const result = await authApi.verifyEmail(token);
+    return result as { message: string; accessToken?: string; refreshToken?: string; user?: User };
+  }, []);
+
+  const logout = useCallback(async () => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) {
+      try {
+        await authApi.logout(token);
+      } catch {
+        // Ignore — clear locally regardless
+      }
+    }
+    clearAuth();
+  }, [clearAuth]);
+
+  const forgotPassword = useCallback(async (email: string) => {
+    const result = await authApi.forgotPassword({ email });
+    return result as { message: string };
+  }, []);
+
+  const resetPassword = useCallback(async (token: string, newPassword: string) => {
+    const result = await authApi.resetPassword({ token, newPassword });
+    return result as { message: string };
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        accessToken,
+        isLoading,
+        login,
+        loginWithTokens,
+        register,
+        verifyEmail,
+        logout,
+        forgotPassword,
+        resetPassword,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

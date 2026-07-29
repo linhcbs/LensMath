@@ -44,6 +44,13 @@ model User {
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   
+  // Auth specific fields
+  isEmailVerified    Boolean        @default(false)
+  verificationToken  String?
+  resetPasswordToken String?
+  resetPasswordExpires DateTime?
+  refreshToken       String?
+  
   // Relations
   posts              Post[]
   questions          Question[]

@@ -12,7 +12,9 @@
     "@prisma/engines": true,
     "prisma": true,
     "sharp": true,
-    "unrs-resolver": true
+    "unrs-resolver": true,
+    "argon2": true,
+    "bcrypt": true
   },
   "scripts": {
     "dev:frontend": "npm run dev --workspace=apps/frontend",
