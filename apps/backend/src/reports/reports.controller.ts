@@ -1,0 +1,83 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Put,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
+import {
+  ReportsService,
+  CreateReportDto,
+  ResolveReportDto,
+  UserPenaltyDto,
+} from './reports.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { UserRole } from '@lensmath/db';
+
+@Controller('reports')
+export class ReportsController {
+  constructor(private readonly reportsService: ReportsService) {}
+
+  /**
+   * User gửi báo cáo vi phạm (Post, Comment, User)
+   */
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  async createReport(@Body() dto: CreateReportDto, @Request() req: any) {
+    const reporterId = req.user.id || req.user.sub;
+    return this.reportsService.create({
+      ...dto,
+      reporterId,
+    });
+  }
+
+  /**
+   * Admin: Lấy danh sách reports gom nhóm theo Chủ thể (Target Entity)
+   */
+  @Get('grouped')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async getGroupedReports(
+    @Query('status') status?: string,
+    @Query('type') type?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.reportsService.getGroupedReports({ status, type, search });
+  }
+
+  /**
+   * Admin: Bảng xếp hạng Top User bị report nhiều nhất
+   */
+  @Get('top-users')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async getTopReportedUsers() {
+    return this.reportsService.getTopReportedUsers();
+  }
+
+  /**
+   * Admin: Duyệt xử lý báo cáo (Đồng thuận vi phạm hoặc Bác bỏ)
+   */
+  @Post('resolve')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async resolveReports(@Body() dto: ResolveReportDto, @Request() req: any) {
+    return this.reportsService.resolveReports(dto, req.user);
+  }
+
+  /**
+   * Admin: Khóa/Mở khóa hoặc điều chỉnh điểm uy tín của User trực tiếp
+   */
+  @Post('user-penalty')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async handleUserPenalty(@Body() dto: UserPenaltyDto, @Request() req: any) {
+    return this.reportsService.handleUserPenalty(dto, req.user);
+  }
+}

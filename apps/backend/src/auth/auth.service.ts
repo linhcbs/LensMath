@@ -92,6 +92,22 @@ export class AuthService {
     const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
     if (!isPasswordValid) throw new UnauthorizedException('Email hoặc mật khẩu không chính xác.');
 
+    if (user.isBanned) {
+      if (user.bannedUntil && new Date(user.bannedUntil) <= new Date()) {
+        await this.usersService.update({
+          where: { id: user.id },
+          data: { isBanned: false, bannedUntil: null, banReason: null },
+        });
+      } else {
+        const timeStr = user.bannedUntil
+          ? `đến ${new Date(user.bannedUntil).toLocaleString('vi-VN')}`
+          : 'vĩnh viễn';
+        throw new BadRequestException(
+          `Tài khoản của bạn đã bị khóa ${timeStr}. Lý do: ${user.banReason || 'Vi phạm quy tắc cộng đồng'}`,
+        );
+      }
+    }
+
     const payload = { sub: user.id, email: user.email, role: user.role };
     const { accessToken, refreshToken } = this.signTokens(payload);
 
@@ -263,6 +279,7 @@ export class AuthService {
     return {
       id: user.id,
       username: user.username,
+      displayName: user.displayName,
       email: user.email,
       role: user.role,
       avatarUrl: user.avatarUrl,
@@ -271,5 +288,24 @@ export class AuthService {
       isEmailVerified: user.isEmailVerified,
       createdAt: user.createdAt,
     };
+  }
+
+  // ─── Change Password ─────────────────────────────────────────────────────────
+
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await this.usersService.findOne({ id: userId });
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng.');
+
+    const isPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isPasswordValid) throw new BadRequestException('Mật khẩu hiện tại không chính xác.');
+
+    if (newPassword.length < 6) throw new BadRequestException('Mật khẩu mới phải có ít nhất 6 ký tự.');
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+
+    await this.usersService.update({ where: { id: userId }, data: { passwordHash } });
+
+    return { message: 'Đổi mật khẩu thành công.' };
   }
 }

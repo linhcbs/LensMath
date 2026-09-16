@@ -6,6 +6,7 @@ import { authApi, ApiError } from '@/lib/api';
 interface User {
   id: string;
   username: string;
+  displayName: string | null;
   email: string;
   role: string;
   avatarUrl: string | null;
@@ -22,6 +23,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<{ message: string }>;
   resetPassword: (token: string, newPassword: string) => Promise<{ message: string }>;
+  refreshUser: () => Promise<void>;
+  updateUser: (partial: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -54,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser({
           id: profile.id,
           username: profile.username,
+          displayName: profile.displayName,
           email: profile.email,
           role: profile.role,
           avatarUrl: profile.avatarUrl,
@@ -72,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser({
               id: profile.id,
               username: profile.username,
+              displayName: profile.displayName,
               email: profile.email,
               role: profile.role,
               avatarUrl: profile.avatarUrl,
@@ -94,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(TOKEN_KEY, result.accessToken);
     localStorage.setItem(REFRESH_KEY, result.refreshToken);
     setAccessToken(result.accessToken);
-    setUser(result.user);
+    setUser({ ...result.user, displayName: null });
   }, []);
 
   /**
@@ -109,10 +114,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser({
       id: profile.id,
       username: profile.username,
+      displayName: profile.displayName,
       email: profile.email,
       role: profile.role,
       avatarUrl: profile.avatarUrl,
     });
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    try {
+      const profile = await authApi.getProfile(token);
+      setUser({
+        id: profile.id,
+        username: profile.username,
+        displayName: profile.displayName,
+        email: profile.email,
+        role: profile.role,
+        avatarUrl: profile.avatarUrl,
+      });
+    } catch {
+      // Ignore refresh user failures
+    }
+  }, []);
+
+  const updateUser = useCallback((partial: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...partial } : prev);
   }, []);
 
   const register = useCallback(async (username: string, email: string, password: string) => {
@@ -160,6 +188,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         forgotPassword,
         resetPassword,
+        refreshUser,
+        updateUser,
       }}
     >
       {children}

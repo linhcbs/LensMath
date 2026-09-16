@@ -29,9 +29,14 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${inter.variable} ${lora.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col" style={{ fontFamily: "'Inter', 'IBM Plex Sans', system-ui, sans-serif" }}>
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col"
+        style={{ fontFamily: "'Inter', 'IBM Plex Sans', system-ui, sans-serif" }}
+      >
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

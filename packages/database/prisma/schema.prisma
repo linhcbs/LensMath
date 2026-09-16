@@ -38,6 +38,7 @@ model User {
   email              String         @unique
   passwordHash       String
   avatarUrl          String?
+  displayName        String?
   bio                String?
   creditPoints       Int            @default(0)
   role               UserRole       @default(MEMBER)
@@ -51,6 +52,11 @@ model User {
   resetPasswordExpires DateTime?
   refreshToken       String?
   
+  // Ban / Moderation fields
+  isBanned           Boolean        @default(false)
+  bannedUntil        DateTime?
+  banReason          String?
+
   // Relations
   posts              Post[]
   questions          Question[]
@@ -58,11 +64,13 @@ model User {
   comments           Comment[]
   votes              Vote[]
   badges             UserBadge[]
-  reports            Report[]
+  reports            Report[]       @relation("UserReports")
+  receivedReports    Report[]       @relation("ReportedUser")
   receivedNotifications Notification[] @relation("UserNotifications")
   sentNotifications     Notification[] @relation("SentNotifications")
 
   @@index([role])
+  @@index([isBanned])
   @@index([creditPoints(sort: Desc)])
 }
 
@@ -75,6 +83,7 @@ model Post {
   mediaUrls     String[]   @default([])
   status        PostStatus @default(DRAFT)
   locale        String     @default("vi")
+  viewCount     Int        @default(0)
   authorId      String
   author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   createdAt     DateTime   @default(now())
@@ -89,6 +98,7 @@ model Post {
   @@index([authorId])
   @@index([status])
   @@index([createdAt(sort: Desc)])
+  @@index([viewCount(sort: Desc)])
 }
 
 model Category {
@@ -247,24 +257,29 @@ model UserBadge {
 }
 
 model Report {
-  id         String       @id @default(uuid())
-  reason     String
-  details    String?      @db.Text
-  status     ReportStatus @default(PENDING)
-  reporterId String
-  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-  postId     String?
-  post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
-  questionId String?
-  question   Question?    @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  answerId   String?
-  answer     Answer?      @relation(fields: [answerId], references: [id], onDelete: Cascade)
-  commentId  String?
-  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  id             String       @id @default(uuid())
+  reason         String
+  details        String?      @db.Text
+  status         ReportStatus @default(PENDING)
+  reporterId     String
+  reporter       User         @relation("UserReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  postId         String?
+  post           Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  questionId     String?
+  question       Question?    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answerId       String?
+  answer         Answer?      @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  commentId      String?
+  comment        Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reportedUserId String?
+  reportedUser   User?        @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  adminNote      String?      @db.Text
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   @@index([reporterId])
+  @@index([reportedUserId])
   @@index([status])
   @@index([postId])
   @@index([questionId])

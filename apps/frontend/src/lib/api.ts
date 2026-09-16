@@ -11,9 +11,14 @@ async function apiFetch<T = unknown>(endpoint: string, options: ApiOptions = {})
   const { method = 'GET', body, headers = {}, token } = options;
 
   const fetchHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...headers,
   };
+
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+
+  if (!isFormData) {
+    fetchHeaders['Content-Type'] = 'application/json';
+  }
 
   if (token) {
     fetchHeaders['Authorization'] = `Bearer ${token}`;
@@ -22,7 +27,7 @@ async function apiFetch<T = unknown>(endpoint: string, options: ApiOptions = {})
   const res = await fetch(`${API_URL}${endpoint}`, {
     method,
     headers: fetchHeaders,
-    body: body ? JSON.stringify(body) : undefined,
+    body: isFormData ? (body as any) : (body ? JSON.stringify(body) : undefined),
   });
 
   const data = await res.json();
@@ -43,6 +48,32 @@ export class ApiError extends Error {
     this.status = status;
     this.data = data;
   }
+}
+
+export interface Post {
+  id: string;
+  title: string;
+  slug: string;
+  content: string;
+  coverImageUrl: string | null;
+  mediaUrls: string[];
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  locale: string;
+  viewCount: number;
+  authorId: string;
+  author: {
+    id: string;
+    username: string;
+    displayName?: string | null;
+    avatarUrl: string | null;
+    bio?: string | null;
+    creditPoints?: number;
+    role?: string;
+  };
+  tags: Array<{ id: string; name: string }>;
+  _count?: { comments: number };
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Auth API
@@ -76,6 +107,7 @@ export const authApi = {
     apiFetch<{
       id: string;
       username: string;
+      displayName: string | null;
       email: string;
       role: string;
       avatarUrl: string | null;
@@ -94,4 +126,302 @@ export const authApi = {
     }>(`/auth/verify-email?token=${emailToken}`),
 };
 
+// Posts API
+export const postsApi = {
+  create: (data: any, token: string) =>
+    apiFetch<Post>('/posts', { method: 'POST', body: data, token }),
+
+  update: (id: string, data: any, token: string) =>
+    apiFetch<Post>(`/posts/${id}`, { method: 'PATCH', body: data, token }),
+
+  delete: (id: string, token: string) =>
+    apiFetch<{ message: string }>(`/posts/${id}`, { method: 'DELETE', token }),
+
+  get: (idOrSlug: string) =>
+    apiFetch<Post>(`/posts/${idOrSlug}`),
+
+  registerView: (id: string, token?: string) =>
+    apiFetch<{ incremented: boolean; viewCount: number }>(`/posts/${id}/view`, { method: 'POST', token }),
+
+  list: (params: {
+    tag?: string | string[];
+    tags?: string | string[];
+    authorId?: string;
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+    sortBy?: 'date' | 'views' | 'comments';
+  }) => {
+    const searchParams = new URLSearchParams();
+    const tagParam = params.tags || params.tag;
+    if (tagParam) {
+      const tagStr = Array.isArray(tagParam) ? tagParam.join(',') : tagParam;
+      if (tagStr) searchParams.append('tags', tagStr);
+    }
+    if (params.authorId) searchParams.append('authorId', params.authorId);
+    if (params.status) searchParams.append('status', params.status);
+    if (params.search) searchParams.append('search', params.search);
+    if (params.page) searchParams.append('page', params.page.toString());
+    if (params.limit) searchParams.append('limit', params.limit.toString());
+    if (params.sortBy) searchParams.append('sortBy', params.sortBy);
+
+    return apiFetch<{ posts: Post[]; meta: { total: number; page: number; limit: number; totalPages: number } }>(
+      `/posts?${searchParams.toString()}`,
+    );
+  },
+
+  uploadFile: (file: File, token: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<{ url: string }>('/posts/upload', {
+      method: 'POST',
+      body: formData,
+      token,
+    });
+  },
+};
+
+// ─── Comments ────────────────────────────────────────────────────────────────
+export interface Comment {
+  id: string;
+  content: string;
+  postId: string | null;
+  parentCommentId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author: { id: string; username: string; avatarUrl: string | null; creditPoints: number };
+  upvotes: number;
+  downvotes: number;
+  myVote: 1 | -1 | null;
+  replies: Comment[];
+}
+
+export const commentsApi = {
+  list: (postId: string, token?: string) =>
+    apiFetch<Comment[]>(`/comments?postId=${postId}`, { token }),
+
+  create: (data: { content: string; postId: string; parentCommentId?: string }, token: string) =>
+    apiFetch<Comment>('/comments', { method: 'POST', body: data, token }),
+
+  delete: (id: string, token: string) =>
+    apiFetch<{ id: string }>(`/comments/${id}`, { method: 'DELETE', token }),
+
+  vote: (id: string, value: 1 | -1, token: string) =>
+    apiFetch<{ voted: boolean; value: 1 | -1 | null }>(
+      `/comments/${id}/vote`,
+      { method: 'POST', body: { value }, token },
+    ),
+};
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  creditPoints: number;
+  role: string;
+  createdAt: string;
+  isEmailVerified?: boolean;
+  badges: Array<{ badge: { id: string; name: string; description: string; iconUrl: string | null } }>;
+  posts: Array<{ id: string; title: string; slug: string; createdAt: string; viewCount: number; _count: { comments: number } }>;
+  questions: Array<{ id: string; title: string; slug: string; createdAt: string; _count: { answers: number } }>;
+  answers: Array<{ id: string; content: string; isSolved: boolean; createdAt: string; question: { id: string; title: string; slug: string } }>;
+}
+
+export interface LeaderboardUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  creditPoints: number;
+  role: string;
+  createdAt: string;
+  _count?: {
+    posts: number;
+    comments: number;
+  };
+}
+
+export const usersApi = {
+  getLeaderboard: () => apiFetch<LeaderboardUser[]>('/users/leaderboard'),
+
+  getProfile: (username: string) => apiFetch<UserProfile>(`/users/${username}`),
+
+  updateMe: (data: { displayName?: string; bio?: string }, token: string) =>
+    apiFetch<{ id: string; username: string; displayName: string | null; avatarUrl: string | null; bio: string | null; creditPoints: number; role: string; email: string; isEmailVerified: boolean; createdAt: string }>(
+      '/users/me',
+      { method: 'PATCH', body: data, token },
+    ),
+
+  updateAvatar: (file: File, token: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<{ avatarUrl: string }>('/users/me/avatar', {
+      method: 'PATCH',
+      body: formData,
+      token,
+    });
+  },
+
+  changePassword: (data: { currentPassword: string; newPassword: string }, token: string) =>
+    apiFetch<{ message: string }>('/users/me/password', {
+      method: 'PATCH',
+      body: data,
+      token,
+    }),
+};
+
+// ─── Reports ─────────────────────────────────────────────────────────────────
+export interface CreateReportData {
+  reason: string;
+  details?: string;
+  postId?: string;
+  commentId?: string;
+  reportedUserId?: string;
+  questionId?: string;
+  answerId?: string;
+}
+
+export interface ReportItem {
+  id: string;
+  reason: string;
+  details: string | null;
+  status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
+  adminNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  reporter: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    email: string;
+  };
+}
+
+export interface GroupedReportEntity {
+  targetType: 'post' | 'comment' | 'user';
+  targetId: string;
+  targetEntity: any;
+  reports: ReportItem[];
+  totalReports: number;
+  pendingCount: number;
+  resolvedCount: number;
+  dismissedCount: number;
+  overallStatus: 'PENDING' | 'RESOLVED' | 'DISMISSED';
+  latestReportDate: string;
+}
+
+export interface GroupedReportsResponse {
+  totalEntities: number;
+  groups: GroupedReportEntity[];
+  stats: {
+    totalReports: number;
+    pending: number;
+    resolved: number;
+    dismissed: number;
+  };
+}
+
+export interface TopReportedUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  email: string;
+  avatarUrl: string | null;
+  creditPoints: number;
+  role: string;
+  isBanned: boolean;
+  bannedUntil: string | null;
+  banReason: string | null;
+  createdAt: string;
+  totalReports: number;
+  pendingReports: number;
+  resolvedReports: number;
+  dismissedReports: number;
+  postCount: number;
+  commentCount: number;
+}
+
+export interface ResolveReportPayload {
+  targetType: 'post' | 'comment' | 'user';
+  targetId: string;
+  reportIds?: string[];
+  decision: 'AGREE' | 'DISAGREE';
+  penalty?: {
+    banDuration?: '1d' | '3d' | '7d' | '10d' | '30d' | 'permanent' | 'none';
+    deductCredits?: number;
+    deleteContent?: boolean;
+  };
+  adminNote?: string;
+}
+
+export interface UserPenaltyPayload {
+  userId: string;
+  action: 'BAN' | 'UNBAN' | 'ADJUST_CREDITS';
+  banDuration?: '1d' | '3d' | '7d' | '10d' | '30d' | 'permanent';
+  creditPointsDiff?: number;
+  reason?: string;
+}
+
+export const reportsApi = {
+  create: (data: CreateReportData, token: string) =>
+    apiFetch<{ message: string; report: any }>('/reports', { method: 'POST', body: data, token }),
+
+  getGrouped: (params: { status?: string; type?: string; search?: string } = {}, token: string) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.append('status', params.status);
+    if (params.type) qs.append('type', params.type);
+    if (params.search) qs.append('search', params.search);
+    return apiFetch<GroupedReportsResponse>(`/reports/grouped?${qs.toString()}`, { token });
+  },
+
+  getTopUsers: (token: string) =>
+    apiFetch<TopReportedUser[]>('/reports/top-users', { token }),
+
+  resolve: (data: ResolveReportPayload, token: string) =>
+    apiFetch<{ success: boolean; message: string; affectedReports: number }>('/reports/resolve', {
+      method: 'POST',
+      body: data,
+      token,
+    }),
+
+  handleUserPenalty: (data: UserPenaltyPayload, token: string) =>
+    apiFetch<{ success: boolean; message: string }>('/reports/user-penalty', {
+      method: 'POST',
+      body: data,
+      token,
+    }),
+};
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  userId: string;
+  senderId: string | null;
+  entityId: string | null;
+  entityType: string | null;
+  createdAt: string;
+}
+
+export const notificationsApi = {
+  list: (token: string) =>
+    apiFetch<{ notifications: AppNotification[]; unreadCount: number }>('/notifications', { token }),
+
+  markAsRead: (id: string, token: string) =>
+    apiFetch<{ count: number }>(`/notifications/${id}/read`, { method: 'PATCH', token }),
+
+  markAllAsRead: (token: string) =>
+    apiFetch<{ count: number }>('/notifications/read-all', { method: 'PATCH', token }),
+};
+
 export default apiFetch;
+
