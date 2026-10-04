@@ -20,7 +20,7 @@
     "dev:frontend": "npm run dev --workspace=apps/frontend",
     "dev:backend": "npm run start:dev --workspace=apps/backend",
     "build:frontend": "npm run build --workspace=apps/frontend",
-    "build:backend": "npm run build --workspace=apps/backend",
+    "build:backend": "(cd apps/backend && ../../node_modules/.bin/nest build)",
     "start:backend": "npm run start:prod --workspace=apps/backend",
     "test": "npm run test --workspace=apps/backend",
     "test:backend": "npm run test --workspace=apps/backend",
