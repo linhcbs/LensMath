@@ -45,10 +45,9 @@
     "art"
   ],
   "devDependencies": {
-    "prisma": "^7.9.1"
+    "prisma": "^5.22.0"
   },
   "dependencies": {
-    "@prisma/client": "^7.9.1",
     "@nestjs/cli": "^11.0.0"
   }
 }
