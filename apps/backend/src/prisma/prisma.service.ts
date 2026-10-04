@@ -1,10 +1,10 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { prisma } from '@lensmath/db';
+import { prisma, PrismaClient } from '@lensmath/db';
 
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   // Expose the shared PrismaClient instance
-  readonly client = prisma;
+  readonly client: PrismaClient = prisma;
 
   async onModuleInit() {
     await this.client.$connect();
