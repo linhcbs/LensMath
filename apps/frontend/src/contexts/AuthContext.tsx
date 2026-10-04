@@ -48,50 +48,88 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const restore = async () => {
       const storedToken = localStorage.getItem(TOKEN_KEY);
-      if (!storedToken) {
+      const refreshToken = localStorage.getItem(REFRESH_KEY);
+
+      if (!storedToken && !refreshToken) {
         setIsLoading(false);
         return;
       }
-      try {
-        const profile = await authApi.getProfile(storedToken);
-        setUser({
-          id: profile.id,
-          username: profile.username,
-          displayName: profile.displayName,
-          email: profile.email,
-          role: profile.role,
-          avatarUrl: profile.avatarUrl,
-        });
-        setAccessToken(storedToken);
-      } catch {
-        // Token expired? Try refresh
-        const refreshToken = localStorage.getItem(REFRESH_KEY);
-        if (refreshToken) {
-          try {
-            const result = await authApi.refresh(refreshToken);
-            localStorage.setItem(TOKEN_KEY, result.accessToken);
-            localStorage.setItem(REFRESH_KEY, result.refreshToken);
-            setAccessToken(result.accessToken);
-            const profile = await authApi.getProfile(result.accessToken);
-            setUser({
-              id: profile.id,
-              username: profile.username,
-              displayName: profile.displayName,
-              email: profile.email,
-              role: profile.role,
-              avatarUrl: profile.avatarUrl,
-            });
-          } catch {
+
+      if (storedToken) {
+        try {
+          const profile = await authApi.getProfile(storedToken);
+          setUser({
+            id: profile.id,
+            username: profile.username,
+            displayName: profile.displayName,
+            email: profile.email,
+            role: profile.role,
+            avatarUrl: profile.avatarUrl,
+          });
+          setAccessToken(storedToken);
+          setIsLoading(false);
+          return;
+        } catch (err: any) {
+          if (err instanceof ApiError && err.status === 401) {
+            // Token expired, continue to refresh token logic
+          } else if (err instanceof ApiError && err.status === 0) {
+            // Network issue: keep stored token to avoid unexpected logout
+            setAccessToken(storedToken);
+            setIsLoading(false);
+            return;
+          }
+        }
+      }
+
+      // Try refresh token if access token was expired or missing
+      if (refreshToken) {
+        try {
+          const result = await authApi.refresh(refreshToken);
+          localStorage.setItem(TOKEN_KEY, result.accessToken);
+          localStorage.setItem(REFRESH_KEY, result.refreshToken);
+          setAccessToken(result.accessToken);
+          const profile = await authApi.getProfile(result.accessToken);
+          setUser({
+            id: profile.id,
+            username: profile.username,
+            displayName: profile.displayName,
+            email: profile.email,
+            role: profile.role,
+            avatarUrl: profile.avatarUrl,
+          });
+        } catch (err: any) {
+          if (err instanceof ApiError && (err.status === 401 || err.status === 400)) {
             clearAuth();
           }
-        } else {
-          clearAuth();
         }
-      } finally {
-        setIsLoading(false);
+      } else {
+        clearAuth();
+      }
+
+      setIsLoading(false);
+    };
+
+    restore();
+
+    const handleAuthUpdated = (e: any) => {
+      const detail = e.detail;
+      if (detail?.accessToken) {
+        setAccessToken(detail.accessToken);
       }
     };
-    restore();
+
+    const handleAuthCleared = () => {
+      setUser(null);
+      setAccessToken(null);
+    };
+
+    window.addEventListener('lensmath_auth_updated', handleAuthUpdated);
+    window.addEventListener('lensmath_auth_cleared', handleAuthCleared);
+
+    return () => {
+      window.removeEventListener('lensmath_auth_updated', handleAuthUpdated);
+      window.removeEventListener('lensmath_auth_cleared', handleAuthCleared);
+    };
   }, [clearAuth]);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -99,7 +137,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(TOKEN_KEY, result.accessToken);
     localStorage.setItem(REFRESH_KEY, result.refreshToken);
     setAccessToken(result.accessToken);
-    setUser({ ...result.user, displayName: null });
+    setUser({
+      id: result.user.id,
+      username: result.user.username,
+      displayName: (result.user as any).displayName ?? null,
+      email: result.user.email,
+      role: result.user.role,
+      avatarUrl: result.user.avatarUrl,
+    });
   }, []);
 
   /**

@@ -10,6 +10,15 @@ import type { Request } from 'express';
 import { UserRole, User } from '@lensmath/db';
 import type { GoogleUser, JwtPayload } from './interfaces/authenticated-request.interface';
 
+export function parseExpiresIn(val: string | number | undefined, defaultVal: string | number): any {
+  if (!val) return defaultVal;
+  const str = String(val).trim();
+  if (/^\d+$/.test(str)) {
+    return parseInt(str, 10);
+  }
+  return str;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -54,12 +63,12 @@ export class AuthService {
   private signTokens(payload: { sub: string; email: string; role: string }) {
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get<string>('JWT_SECRET')!,
-      expiresIn: parseInt(this.configService.get<string>('JWT_EXPIRATION') ?? '900', 10),
+      expiresIn: parseExpiresIn(this.configService.get<string>('JWT_EXPIRATION'), '15m'),
     });
 
     const refreshToken = this.jwtService.sign(payload, {
       secret: this.configService.get<string>('JWT_REFRESH_SECRET')!,
-      expiresIn: parseInt(this.configService.get<string>('JWT_REFRESH_EXPIRATION') ?? '604800', 10),
+      expiresIn: parseExpiresIn(this.configService.get<string>('JWT_REFRESH_EXPIRATION'), '7d'),
     });
 
     return { accessToken, refreshToken };

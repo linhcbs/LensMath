@@ -3,7 +3,12 @@ export const getApiUrl = (): string => {
     return process.env.NEXT_PUBLIC_API_URL;
   }
   if (typeof window !== 'undefined') {
-    return `http://${window.location.hostname}:4000/api`;
+    // In local dev without proxy (port 3000), fallback to backend at port 4000
+    if (window.location.port === '3000' && window.location.hostname === 'localhost') {
+      return 'http://localhost:4000/api';
+    }
+    // In production, use relative path '/api' handled by Nginx reverse proxy
+    return '/api';
   }
   return 'http://localhost:4000/api';
 };
@@ -15,10 +20,57 @@ interface ApiOptions {
   body?: unknown;
   headers?: Record<string, string>;
   token?: string;
+  _isRetry?: boolean;
+}
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function performTokenRefresh(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const refreshToken = localStorage.getItem('lensmath_refresh_token');
+  if (!refreshToken) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const baseUrl = getApiUrl();
+        const refreshRes = await fetch(`${baseUrl}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!refreshRes.ok) {
+          throw new Error('Refresh token invalid');
+        }
+        const data = await refreshRes.json();
+        if (data.accessToken) {
+          localStorage.setItem('lensmath_access_token', data.accessToken);
+          if (data.refreshToken) {
+            localStorage.setItem('lensmath_refresh_token', data.refreshToken);
+          }
+          window.dispatchEvent(
+            new CustomEvent('lensmath_auth_updated', {
+              detail: { accessToken: data.accessToken, refreshToken: data.refreshToken },
+            }),
+          );
+          return data.accessToken as string;
+        }
+        return null;
+      } catch (err) {
+        localStorage.removeItem('lensmath_access_token');
+        localStorage.removeItem('lensmath_refresh_token');
+        window.dispatchEvent(new CustomEvent('lensmath_auth_cleared'));
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
 }
 
 async function apiFetch<T = unknown>(endpoint: string, options: ApiOptions = {}): Promise<T> {
-  const { method = 'GET', body, headers = {}, token } = options;
+  const { method = 'GET', body, headers = {}, token, _isRetry = false } = options;
 
   const fetchHeaders: Record<string, string> = {
     ...headers,
@@ -30,20 +82,46 @@ async function apiFetch<T = unknown>(endpoint: string, options: ApiOptions = {})
     fetchHeaders['Content-Type'] = 'application/json';
   }
 
-  if (token) {
-    fetchHeaders['Authorization'] = `Bearer ${token}`;
+  // Use provided token or fallback to localStorage token if available in browser
+  const effectiveToken =
+    token || (typeof window !== 'undefined' ? localStorage.getItem('lensmath_access_token') || undefined : undefined);
+
+  if (effectiveToken) {
+    fetchHeaders['Authorization'] = `Bearer ${effectiveToken}`;
   }
 
   const baseUrl = getApiUrl();
-  const res = await fetch(`${baseUrl}${endpoint}`, {
-    method,
-    headers: fetchHeaders,
-    body: isFormData ? (body as any) : (body ? JSON.stringify(body) : undefined),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl}${endpoint}`, {
+      method,
+      headers: fetchHeaders,
+      body: isFormData ? (body as any) : (body ? JSON.stringify(body) : undefined),
+    });
+  } catch (netErr: any) {
+    throw new ApiError(netErr?.message || 'Không thể kết nối đến máy chủ', 0, netErr);
+  }
 
-  const data = await res.json();
+  let data: any;
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
 
   if (!res.ok) {
+    // If 401 Unauthorized, automatically try refreshing token once and retry request
+    if (res.status === 401 && !_isRetry && endpoint !== '/auth/refresh' && endpoint !== '/auth/login') {
+      const newAccessToken = await performTokenRefresh();
+      if (newAccessToken) {
+        return apiFetch<T>(endpoint, {
+          ...options,
+          token: newAccessToken,
+          _isRetry: true,
+        });
+      }
+    }
+
     throw new ApiError(data.message || 'Something went wrong', res.status, data);
   }
 

@@ -1,7 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { AuthService } from './auth.service';
+import { AuthService, parseExpiresIn } from './auth.service';
 import { AuthController } from './auth.controller';
 import { UsersModule } from '../users/users.module';
 import { JwtStrategy } from './jwt.strategy';
@@ -16,7 +16,7 @@ import { EmailService } from './email.service';
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET')!,
-        signOptions: { expiresIn: parseInt(configService.get<string>('JWT_EXPIRATION') ?? '3600', 10) },
+        signOptions: { expiresIn: parseExpiresIn(configService.get<string>('JWT_EXPIRATION'), '15m') },
       }),
     }),
   ],

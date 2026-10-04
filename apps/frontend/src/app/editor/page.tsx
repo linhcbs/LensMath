@@ -124,6 +124,54 @@ function EditorComponent() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  // Draft key for offline persistence
+  const draftKey = `lensmath_editor_draft_${editId || 'new'}`;
+
+  // Restore local draft on mount if not editing existing post or if draft exists
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!editId) {
+      const savedDraft = localStorage.getItem(draftKey);
+      if (savedDraft) {
+        try {
+          const parsed = JSON.parse(savedDraft);
+          if (parsed.title || parsed.content) {
+            setTitle(parsed.title || '');
+            setContent(parsed.content || '');
+            historyRef.current = [parsed.content || ''];
+            setCoverImageUrl(parsed.coverImageUrl || '');
+            setMediaUrls(parsed.mediaUrls || []);
+            setTagsInput(parsed.tagsInput || '');
+            setLocale(parsed.locale || 'vi');
+          }
+        } catch {
+          // Ignore corrupted draft
+        }
+      }
+    }
+  }, [editId, draftKey]);
+
+  // Auto-save draft to localStorage whenever content changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!title && !content) return;
+    const timeout = setTimeout(() => {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          title,
+          content,
+          coverImageUrl,
+          mediaUrls,
+          tagsInput,
+          locale,
+          updatedAt: Date.now(),
+        }),
+      );
+    }, 1000);
+    return () => clearTimeout(timeout);
+  }, [title, content, coverImageUrl, mediaUrls, tagsInput, locale, draftKey]);
+
   // Fetch post if in edit mode
   useEffect(() => {
     if (!editId) return;
@@ -244,7 +292,8 @@ function EditorComponent() {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!accessToken) {
+    const effectiveToken = accessToken || (typeof window !== 'undefined' ? localStorage.getItem('lensmath_access_token') : null);
+    if (!effectiveToken) {
       setError('Vui lòng đăng nhập để lưu bài viết');
       return;
     }
@@ -276,7 +325,10 @@ function EditorComponent() {
     try {
       if (currentPostId) {
         // Update the existing post (whether originally opened via ?id= or created in this session)
-        await postsApi.update(currentPostId, postData, accessToken);
+        await postsApi.update(currentPostId, postData, effectiveToken);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(draftKey);
+        }
         if (status === 'PUBLISHED') {
           setSuccess('Đã đăng bài viết thành công!');
         } else {
@@ -284,7 +336,10 @@ function EditorComponent() {
         }
       } else {
         // First save — create a new post record
-        const newPost = await postsApi.create(postData, accessToken);
+        const newPost = await postsApi.create(postData, effectiveToken);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(draftKey);
+        }
         // Store the ID so subsequent saves update this same record
         setCurrentPostId(newPost.id);
         // Update URL without a full navigation (no page reload)
