@@ -1,4 +1,14 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+export const getApiUrl = (): string => {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  if (typeof window !== 'undefined') {
+    return `http://${window.location.hostname}:4000/api`;
+  }
+  return 'http://localhost:4000/api';
+};
+
+const API_URL = getApiUrl();
 
 interface ApiOptions {
   method?: string;
@@ -24,7 +34,8 @@ async function apiFetch<T = unknown>(endpoint: string, options: ApiOptions = {})
     fetchHeaders['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  const baseUrl = getApiUrl();
+  const res = await fetch(`${baseUrl}${endpoint}`, {
     method,
     headers: fetchHeaders,
     body: isFormData ? (body as any) : (body ? JSON.stringify(body) : undefined),
@@ -78,8 +89,8 @@ export interface Post {
 
 // Auth API
 export const authApi = {
-  register: (data: { username: string; email: string; password: string }) =>
-    apiFetch('/auth/register', { method: 'POST', body: data }),
+  register: (data: { username: string; email: string; password: string; captchaToken?: string }) =>
+    apiFetch<{ message: string; userId?: string }>('/auth/register', { method: 'POST', body: data }),
 
   login: (data: { email: string; password: string }) =>
     apiFetch<{

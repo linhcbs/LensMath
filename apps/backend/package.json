@@ -21,17 +21,23 @@
   },
   "dependencies": {
     "@lensmath/db": "*",
+    "@nest-lab/throttler-storage-redis": "^1.2.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.1",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/throttler": "^6.7.1",
+    "@types/sanitize-html": "^2.16.2",
     "argon2": "^0.45.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cloudinary": "^2.10.0",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.0.0",
+    "isomorphic-dompurify": "^3.19.0",
     "nodemailer": "^9.0.3",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
@@ -39,7 +45,8 @@
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.2",
     "resend": "^6.18.1",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sanitize-html": "^2.18.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

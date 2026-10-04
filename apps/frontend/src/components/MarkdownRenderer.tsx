@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
+import DOMPurify from 'isomorphic-dompurify';
 import 'katex/dist/katex.min.css';
 
 interface MarkdownRendererProps {
@@ -32,6 +33,15 @@ const getTextContent = (node: any): string => {
 };
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className = '' }) => {
+  const sanitizedContent = useMemo(() => {
+    if (!content) return '';
+    return DOMPurify.sanitize(content, {
+      USE_PROFILES: { html: true, mathMl: true, svg: true },
+      FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'base', 'meta', 'link'],
+      FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
+    });
+  }, [content]);
+
   return (
     <div className={`markdown-body prose max-w-none dark:prose-invert ${className}`}>
       <ReactMarkdown
@@ -83,7 +93,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
           td: ({ children }) => <td className="px-4 py-2.5 text-sm text-[#22262E]">{children}</td>,
         }}
       >
-        {content}
+        {sanitizedContent}
       </ReactMarkdown>
     </div>
   );

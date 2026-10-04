@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { postsApi, Post, ApiError } from '@/lib/api';
 import { MarkdownRenderer } from '@/components/MarkdownRenderer';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AppHeader } from '@/components/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { CommentSection } from '@/components/CommentSection';
@@ -326,7 +327,12 @@ export default function BlogDetailPage({ params }: BlogDetailPageProps) {
 
           {/* Rendered Post Content */}
           <article className="bg-white p-6 md:p-8 border border-[#E2E4EA] rounded-2xl shadow-sm leading-relaxed">
-            <MarkdownRenderer content={post.content} />
+            <ErrorBoundary
+              fallbackTitle="Lỗi hiển thị nội dung bài viết"
+              fallbackMessage="Có lỗi không mong muốn khi dựng công thức toán học hoặc định dạng Markdown của bài viết này."
+            >
+              <MarkdownRenderer content={post.content} />
+            </ErrorBoundary>
           </article>
 
           {/* ── Comment Section ── */}

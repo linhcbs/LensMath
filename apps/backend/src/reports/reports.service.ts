@@ -9,112 +9,30 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GamificationService } from '../users/gamification.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ReportStatus, Prisma } from '@lensmath/db';
-
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import {
-  IsString,
-  IsNotEmpty,
-  IsOptional,
-  IsEnum,
-  IsNumber,
-  IsBoolean,
-  ValidateNested,
-} from 'class-validator';
-import { Type } from 'class-transformer';
+  CreateReportDto,
+  ResolveReportDto,
+  UserPenaltyDto,
+  PenaltyDto,
+} from './dto';
 
-export class PenaltyDto {
-  @IsOptional()
-  @IsEnum(['1d', '3d', '7d', '10d', '30d', 'permanent', 'none'])
-  banDuration?: '1d' | '3d' | '7d' | '10d' | '30d' | 'permanent' | 'none';
+export { CreateReportDto, ResolveReportDto, UserPenaltyDto, PenaltyDto };
 
-  @IsOptional()
-  @IsNumber()
-  deductCredits?: number;
-
-  @IsOptional()
-  @IsBoolean()
-  deleteContent?: boolean;
-}
-
-export class CreateReportDto {
-  @IsString()
-  @IsNotEmpty({ message: 'Lý do báo cáo không được để trống.' })
-  reason: string;
-
-  @IsOptional()
-  @IsString()
-  details?: string;
-
-  @IsOptional()
-  @IsString()
-  reporterId?: string;
-
-  @IsOptional()
-  @IsString()
-  postId?: string;
-
-  @IsOptional()
-  @IsString()
-  questionId?: string;
-
-  @IsOptional()
-  @IsString()
-  answerId?: string;
-
-  @IsOptional()
-  @IsString()
-  commentId?: string;
-
-  @IsOptional()
-  @IsString()
-  reportedUserId?: string;
-}
-
-export class ResolveReportDto {
-  @IsString()
-  @IsNotEmpty()
-  targetType: 'post' | 'comment' | 'user' | 'question' | 'answer';
-
-  @IsString()
-  @IsNotEmpty()
-  targetId: string;
-
-  @IsOptional()
-  @IsString({ each: true })
-  reportIds?: string[];
-
-  @IsEnum(['AGREE', 'DISAGREE'])
-  decision: 'AGREE' | 'DISAGREE';
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => PenaltyDto)
-  penalty?: PenaltyDto;
-
-  @IsOptional()
-  @IsString()
-  adminNote?: string;
-}
-
-export class UserPenaltyDto {
-  @IsString()
-  @IsNotEmpty()
-  userId: string;
-
-  @IsEnum(['BAN', 'UNBAN', 'ADJUST_CREDITS'])
-  action: 'BAN' | 'UNBAN' | 'ADJUST_CREDITS';
-
-  @IsOptional()
-  @IsEnum(['1d', '3d', '7d', '10d', '30d', 'permanent'])
-  banDuration?: '1d' | '3d' | '7d' | '10d' | '30d' | 'permanent';
-
-  @IsOptional()
-  @IsNumber()
-  creditPointsDiff?: number;
-
-  @IsOptional()
-  @IsString()
-  reason?: string;
-}
+export type TargetEntity =
+  | {
+      id: string;
+      title?: string | null;
+      content?: string | null;
+      username?: string | null;
+      displayName?: string | null;
+      email?: string | null;
+      author?: { username?: string | null; [key: string]: unknown } | null;
+      user?: { username?: string | null; [key: string]: unknown } | null;
+      isDeleted?: boolean;
+      [key: string]: unknown;
+    }
+  | null;
 
 @Injectable()
 export class ReportsService {
@@ -225,8 +143,9 @@ export class ReportsService {
           });
         }
       }
-    } catch (error: any) {
-      this.logger.error(`Failed to check report threshold: ${error.message}`);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Failed to check report threshold: ${msg}`);
     }
   }
 
@@ -325,12 +244,14 @@ export class ReportsService {
       },
     });
 
+    type ReportItem = (typeof reports)[number];
+
     // Grouping map key: `${targetType}_${targetId}`
     const map = new Map<string, {
       targetType: 'post' | 'comment' | 'user';
       targetId: string;
-      targetEntity: any;
-      reports: any[];
+      targetEntity: TargetEntity;
+      reports: ReportItem[];
       totalReports: number;
       pendingCount: number;
       resolvedCount: number;
@@ -342,7 +263,7 @@ export class ReportsService {
     for (const rep of reports) {
       let targetType: 'post' | 'comment' | 'user' | null = null;
       let targetId = '';
-      let targetEntity: any = null;
+      let targetEntity: TargetEntity = null;
 
       if (rep.postId && rep.post) {
         targetType = 'post';
@@ -458,7 +379,10 @@ export class ReportsService {
    * - Đồng thuận (AGREE): Áp dụng hình phạt (ban, trừ credit, xóa bài/comment), gửi thông báo cho tác giả & người report.
    * - Không đồng thuận (DISAGREE): Không xóa bài, cập nhật DISMISSED, gửi thông báo cho người report.
    */
-  async resolveReports(dto: ResolveReportDto, adminUser: any) {
+  async resolveReports(
+    dto: ResolveReportDto,
+    adminUser: Partial<AuthenticatedUser> & { id: string },
+  ) {
     const { targetType, targetId, decision, penalty, adminNote } = dto;
 
     // 1. Tìm tất cả các report liên quan đến chủ thể này
@@ -623,6 +547,8 @@ export class ReportsService {
         affectedReports: reports.length,
       };
     }
+
+    throw new BadRequestException(`Quyết định xử lý không hợp lệ: ${decision}`);
   }
 
   /**
@@ -734,11 +660,22 @@ export class ReportsService {
   /**
    * Xử lý phạt hoặc gỡ phạt trực tiếp cho user từ trang Admin
    */
-  async handleUserPenalty(dto: UserPenaltyDto, adminUser: any) {
+  async handleUserPenalty(
+    dto: UserPenaltyDto,
+    adminUser: Partial<AuthenticatedUser> & { id: string },
+  ) {
+    if (adminUser?.id === dto.userId) {
+      throw new BadRequestException('Bạn không thể áp dụng hình phạt lên chính tài khoản của mình.');
+    }
+
     const user = await this.prisma.client.user.findUnique({
       where: { id: dto.userId },
     });
     if (!user) throw new NotFoundException('Người dùng không tồn tại.');
+
+    if (user.role === 'ADMIN' && dto.action === 'BAN') {
+      throw new ForbiddenException('Không thể khóa tài khoản của Quản trị viên (Admin).');
+    }
 
     if (dto.action === 'UNBAN') {
       await this.prisma.client.user.update({

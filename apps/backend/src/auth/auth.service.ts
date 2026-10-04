@@ -6,6 +6,9 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto, LoginDto, ResetPasswordDto, ForgotPasswordDto, RefreshTokenDto } from './dto/auth.dto';
 import { randomBytes } from 'crypto';
 import { EmailService } from './email.service';
+import type { Request } from 'express';
+import { UserRole, User } from '@lensmath/db';
+import type { GoogleUser, JwtPayload } from './interfaces/authenticated-request.interface';
 
 @Injectable()
 export class AuthService {
@@ -18,8 +21,34 @@ export class AuthService {
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
+  getFrontendUrl(req?: Partial<Request>): string {
+    const raw = this.configService.get<string>('FRONTEND_URL');
+    const configuredOrigins = raw ? raw.split(',').map((u) => u.trim()) : ['http://localhost:3000'];
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+
+    // In production, strictly return the configured front-end URL to prevent open redirect
+    if (isProd) {
+      return configuredOrigins[0];
+    }
+
+    // In development only, allow verified local network addresses
+    if (req?.headers?.['x-forwarded-host']) {
+      const rawHost = String(req.headers['x-forwarded-host']).split(':')[0];
+      if (
+        /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+|100\.\d+\.\d+\.\d+)$/.test(
+          rawHost,
+        )
+      ) {
+        const proto = req.headers['x-forwarded-proto'] || 'http';
+        return `${proto}://${rawHost}:3000`;
+      }
+    }
+
+    return configuredOrigins[0] || 'http://localhost:3000';
+  }
+
   private get frontendUrl(): string {
-    return this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+    return this.getFrontendUrl();
   }
 
   private signTokens(payload: { sub: string; email: string; role: string }) {
@@ -36,7 +65,7 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private formatUser(user: any) {
+  private formatUser(user: { id: string; username: string; email: string; role: UserRole; avatarUrl: string | null }) {
     return {
       id: user.id,
       username: user.username,
@@ -46,10 +75,38 @@ export class AuthService {
     };
   }
 
+  async verifyCaptcha(token?: string): Promise<boolean> {
+    const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY');
+    if (!secretKey || secretKey === 'your_recaptcha_secret_key') {
+      return true; // Optional/disabled if key not configured
+    }
+
+    if (!token) {
+      throw new BadRequestException('Vui lòng hoàn thành xác thực mã reCAPTCHA.');
+    }
+
+    try {
+      const verifyUrl = `https://www.google.com/recaptcha/api/siteverify?secret=${encodeURIComponent(secretKey)}&response=${encodeURIComponent(token)}`;
+      const res = await fetch(verifyUrl, { method: 'POST' });
+      const data = (await res.json()) as { success?: boolean };
+      return !!data.success;
+    } catch {
+      throw new BadRequestException('Không thể xác thực reCAPTCHA, vui lòng thử lại.');
+    }
+  }
+
   // ─── Register ────────────────────────────────────────────────────────────────
 
   async register(registerDto: RegisterDto) {
-    const { username, email, password } = registerDto;
+    const { username, email, password, captchaToken } = registerDto;
+
+    const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY');
+    if (secretKey && secretKey !== 'your_recaptcha_secret_key') {
+      const isCaptchaValid = await this.verifyCaptcha(captchaToken);
+      if (!isCaptchaValid) {
+        throw new BadRequestException('Xác thực reCAPTCHA không thành công.');
+      }
+    }
 
     const existingEmail = await this.usersService.findOne({ email });
     if (existingEmail) throw new BadRequestException('Email đã được sử dụng.');
@@ -206,22 +263,30 @@ export class AuthService {
 
   // ─── Google OAuth ────────────────────────────────────────────────────────────
 
-  async validateGoogleUser(googleUser: any) {
+  async validateGoogleUser(googleUser: GoogleUser) {
     let user = await this.usersService.findOne({ email: googleUser.email });
     const isNewUser = !user;
 
     if (!user) {
       const dummyPassword = await bcrypt.hash(randomBytes(16).toString('hex'), 10);
+      let chosenUsername = googleUser.username || googleUser.email.split('@')[0];
+      
+      // Ensure unique username
+      const existingUserWithUsername = await this.usersService.findOne({ username: chosenUsername });
+      if (existingUserWithUsername) {
+        chosenUsername = `${chosenUsername}_${randomBytes(3).toString('hex')}`;
+      }
+
       user = await this.usersService.create({
         email: googleUser.email,
-        username: googleUser.username,
+        username: chosenUsername,
         passwordHash: dummyPassword,
         avatarUrl: googleUser.picture,
         isEmailVerified: true, // Google accounts have pre-verified email
       });
     }
 
-    const payload = { sub: user.id, email: user.email, role: user.role };
+    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
     const { accessToken, refreshToken } = this.signTokens(payload);
 
     await this.usersService.update({ where: { id: user.id }, data: { refreshToken } });
@@ -238,10 +303,10 @@ export class AuthService {
 
   async refreshAccessToken(refreshTokenDto: RefreshTokenDto) {
     const { refreshToken } = refreshTokenDto;
-    let payload: any;
+    let payload: JwtPayload;
 
     try {
-      payload = this.jwtService.verify(refreshToken, {
+      payload = this.jwtService.verify<JwtPayload>(refreshToken, {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
       });
     } catch {

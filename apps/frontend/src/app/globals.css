@@ -11,6 +11,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --breakpoint-nav: 1150px;
 }
 
 :root {
@@ -65,12 +66,29 @@
 /* =========================================
    Base
    ========================================= */
+html,
 body {
+  overflow-x: hidden;
+  max-width: 100%;
   background: var(--surface);
   color: var(--text-primary);
   font-family: 'Inter', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* =========================================
+   Navigation Responsive Threshold (< 1150px)
+   ========================================= */
+@media (max-width: 1149.98px) {
+  .nav-desktop-only {
+    display: none !important;
+  }
+}
+@media (min-width: 1150px) {
+  .nav-mobile-only {
+    display: none !important;
+  }
 }
 
 /* =========================================

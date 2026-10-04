@@ -45,7 +45,7 @@ export class GamificationService {
 
       const allBadges = await this.prisma.client.badge.findMany();
       
-      const newBadges: string[] = [];
+      const badgesToAward: typeof allBadges = [];
 
       for (const badge of allBadges) {
         // Skip if user already has this badge
@@ -69,28 +69,34 @@ export class GamificationService {
         }
 
         if (conditionMet) {
-          await this.prisma.client.userBadge.create({
-            data: {
+          badgesToAward.push(badge);
+        }
+      }
+
+      if (badgesToAward.length > 0) {
+        await this.prisma.client.$transaction([
+          this.prisma.client.userBadge.createMany({
+            data: badgesToAward.map((b) => ({
               userId: user.id,
-              badgeId: badge.id,
-            },
-          });
-          
-          // Optionally send notification here
-          await this.prisma.client.notification.create({
-            data: {
+              badgeId: b.id,
+            })),
+            skipDuplicates: true,
+          }),
+          this.prisma.client.notification.createMany({
+            data: badgesToAward.map((b) => ({
               userId: user.id,
               type: 'NEW_BADGE',
               title: 'Huy hiệu mới!',
-              message: `Bạn vừa nhận được huy hiệu: ${badge.name}`,
-            }
-          });
+              message: `Bạn vừa nhận được huy hiệu: ${b.name}`,
+            })),
+          }),
+        ]);
 
-          newBadges.push(badge.name);
+        for (const badge of badgesToAward) {
           this.logger.log(`Awarded badge ${badge.name} to user ${userId}`);
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(`Failed to evaluate badges for user ${userId}: ${error.message}`);
     }
   }

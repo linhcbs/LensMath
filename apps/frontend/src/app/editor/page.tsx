@@ -8,6 +8,7 @@ import { MathToolbar } from '@/components/MathToolbar';
 import { RichToolbar } from '@/components/RichToolbar';
 import { MarkdownRenderer } from '@/components/MarkdownRenderer';
 import { AppHeader } from '@/components/AppHeader';
+import { AppFooter } from '@/components/AppFooter';
 import {
   Image as ImageIcon,
   FileText,
@@ -665,6 +666,7 @@ function EditorComponent() {
           </div>
         </div>
       </div>
+      <AppFooter variant="dark" />
     </div>
   );
 }

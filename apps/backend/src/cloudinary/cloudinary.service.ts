@@ -75,8 +75,10 @@ export class CloudinaryService {
     }
 
     // Local filesystem fallback
-    const ext = path.extname(file.originalname);
-    const uniqueName = `${randomBytes(16).toString('hex')}${ext}`;
+    const rawExt = path.extname(file.originalname || '').toLowerCase();
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+    const safeExt = allowedExts.includes(rawExt) ? rawExt : '.jpg';
+    const uniqueName = `${randomBytes(16).toString('hex')}${safeExt}`;
     const filePath = path.join(this.uploadsDir, uniqueName);
 
     await fs.promises.writeFile(filePath, file.buffer);

@@ -21,8 +21,9 @@ export function LeaderboardWidget({ className = '', limit = 10, showViewAll = fa
       try {
         const data = await usersApi.getLeaderboard();
         setUsers(data.slice(0, limit));
-      } catch (err) {
-        console.error('Failed to load leaderboard', err);
+      } catch {
+        // Fallback gracefully on network error
+        setUsers([]);
       } finally {
         setLoading(false);
       }

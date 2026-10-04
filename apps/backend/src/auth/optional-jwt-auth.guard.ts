@@ -1,5 +1,6 @@
 import { Injectable, ExecutionContext } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { AuthenticatedUser } from './interfaces/authenticated-request.interface';
 
 /**
  * Optional JWT guard — attaches req.user if a valid token is provided,
@@ -12,7 +13,7 @@ export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
   }
 
   // Override to never throw when auth fails — just leave req.user as undefined
-  handleRequest(_err: any, user: any) {
+  handleRequest<TUser = AuthenticatedUser>(_err: unknown, user: TUser): TUser | null {
     return user || null;
   }
 }

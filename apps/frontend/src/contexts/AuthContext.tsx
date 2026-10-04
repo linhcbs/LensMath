@@ -18,7 +18,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   loginWithTokens: (accessToken: string, refreshToken: string) => Promise<void>;
-  register: (username: string, email: string, password: string) => Promise<{ message: string }>;
+  register: (username: string, email: string, password: string, captchaToken?: string) => Promise<{ message: string }>;
   verifyEmail: (token: string) => Promise<{ message: string; accessToken?: string; refreshToken?: string; user?: User }>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<{ message: string }>;
@@ -143,8 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(prev => prev ? { ...prev, ...partial } : prev);
   }, []);
 
-  const register = useCallback(async (username: string, email: string, password: string) => {
-    const result = await authApi.register({ username, email, password });
+  const register = useCallback(async (username: string, email: string, password: string, captchaToken?: string) => {
+    const result = await authApi.register({ username, email, password, captchaToken });
     return result as { message: string };
   }, []);
 

@@ -4,7 +4,7 @@ import React, { Suspense, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { notificationsApi, AppNotification } from '@/lib/api';
+import { NotificationBell } from './NotificationBell';
 import {
   PenSquare,
   LogOut,
@@ -12,245 +12,10 @@ import {
   UserPlus,
   FileEdit,
   ShieldAlert,
-  Bell,
-  CheckCheck,
-  Info,
-  AlertTriangle,
   Award,
-  MessageSquare,
-  MessageCircle,
-  ThumbsUp,
-  Eye,
-  Sparkles,
-  ExternalLink,
+  Menu,
+  X,
 } from 'lucide-react';
-
-function timeAgo(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'vừa xong';
-  if (mins < 60) return `${mins} phút trước`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} giờ trước`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} ngày trước`;
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-}
-
-function NotificationBell() {
-  const router = useRouter();
-  const { user, accessToken } = useAuth();
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const fetchNotifs = async () => {
-    if (!accessToken) return;
-    try {
-      const res = await notificationsApi.list(accessToken);
-      setNotifications(res.notifications);
-      setUnreadCount(res.unreadCount);
-    } catch {
-      // ignore
-    }
-  };
-
-  useEffect(() => {
-    fetchNotifs();
-    const interval = setInterval(fetchNotifs, 30000); // 30s poll
-    return () => clearInterval(interval);
-  }, [accessToken]);
-
-  // Click outside to close
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleMarkAsRead = async (id: string) => {
-    if (!accessToken) return;
-    try {
-      await notificationsApi.markAsRead(id, accessToken);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleMarkAllAsRead = async () => {
-    if (!accessToken || unreadCount === 0) return;
-    try {
-      await notificationsApi.markAllAsRead(accessToken);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleNotificationClick = async (n: AppNotification) => {
-    if (!n.isRead) {
-      await handleMarkAsRead(n.id);
-    }
-    setIsOpen(false);
-    if (n.entityId) {
-      router.push(`/blog/${n.entityId}`);
-    }
-  };
-
-  const getNotifIcon = (type: string) => {
-    if (type.includes('PENALTY') || type.includes('BANNED')) {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
-          <AlertTriangle size={14} />
-        </div>
-      );
-    }
-    if (type.includes('RESOLVED')) {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-          <ShieldAlert size={14} />
-        </div>
-      );
-    }
-    if (type === 'NEW_COMMENT') {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-          <MessageSquare size={14} />
-        </div>
-      );
-    }
-    if (type === 'REPLY_COMMENT') {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
-          <MessageCircle size={14} />
-        </div>
-      );
-    }
-    if (type === 'VOTE_COMMENT') {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
-          <ThumbsUp size={14} />
-        </div>
-      );
-    }
-    if (type === 'POST_VIEWS_MILESTONE') {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-          <Eye size={14} />
-        </div>
-      );
-    }
-    if (type.includes('BADGE') || type.includes('CREDIT')) {
-      return (
-        <div className="w-7 h-7 rounded-lg bg-yellow-100 text-yellow-700 flex items-center justify-center shrink-0 mt-0.5">
-          <Award size={14} />
-        </div>
-      );
-    }
-    return (
-      <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
-        <Info size={14} />
-      </div>
-    );
-  };
-
-  return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        onClick={() => {
-          setIsOpen(!isOpen);
-          if (!isOpen) fetchNotifs();
-        }}
-        className="relative p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
-        title="Thông báo"
-      >
-        <Bell size={18} />
-        {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-[18px] h-[18px] flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full px-1 shadow-sm animate-pulse">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 text-gray-800 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="px-4 py-3 bg-[#1E2A45] text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell size={16} className="text-[#E8B84B]" />
-              <span className="font-bold text-sm">Thông báo</span>
-              {unreadCount > 0 && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-mono">
-                  {unreadCount} mới
-                </span>
-              )}
-            </div>
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                className="text-[11px] text-white/70 hover:text-white flex items-center gap-1 hover:underline transition-colors cursor-pointer"
-              >
-                <CheckCheck size={13} />
-                Đọc tất cả
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-[380px] overflow-y-auto divide-y divide-gray-100">
-            {notifications.length === 0 ? (
-              <div className="py-8 text-center text-sm text-gray-400">
-                <Bell className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                Bạn không có thông báo nào.
-              </div>
-            ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  onClick={() => handleNotificationClick(n)}
-                  className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer group ${
-                    n.isRead ? 'bg-white hover:bg-gray-50' : 'bg-blue-50/50 hover:bg-blue-50'
-                  }`}
-                >
-                  {getNotifIcon(n.type)}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className={`text-xs font-bold leading-snug group-hover:text-[#E8B84B] transition-colors ${n.isRead ? 'text-gray-800' : 'text-[#1E2A45]'}`}>
-                        {n.title}
-                      </p>
-                      <span className="text-[10px] text-gray-400 font-mono shrink-0">
-                        {timeAgo(n.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed whitespace-pre-wrap break-words">
-                      {n.message}
-                    </p>
-                    {n.entityId && (
-                      <span className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-[#E8B84B] group-hover:underline">
-                        Xem bài viết <ExternalLink size={10} />
-                      </span>
-                    )}
-                  </div>
-                  {!n.isRead && (
-                    <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1.5" />
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function MyPostsButton() {
   const pathname = usePathname();
@@ -267,7 +32,7 @@ function MyPostsButton() {
       title="Xem và quản lý bài viết của bạn"
     >
       <FileEdit size={13} />
-      <span className="hidden sm:inline">Bài viết của tôi</span>
+      <span>Bài viết của tôi</span>
     </Link>
   );
 }
@@ -284,14 +49,50 @@ interface AppHeaderProps {
 export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHeaderProps) {
   const { user, logout, isLoading } = useAuth();
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isActive = (href: string) => pathname === href;
   const isAdmin = user?.role === 'ADMIN';
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, []);
+
+  // Close mobile menu on resize >= 1150px
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1150) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Prevent body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileMenuOpen]);
+
   return (
     <header className="sticky top-0 z-40 flex flex-col w-full shadow-md">
       {/* ─── Main bar ─── */}
-      <div className="h-16 bg-[#1E2A45] text-white px-6 flex items-center justify-between border-b border-[#141D30]">
+      <div className="h-16 bg-[#1E2A45] text-white px-4 sm:px-6 flex items-center justify-between border-b border-[#141D30]">
 
         {/* ── LEFT ── */}
         <div className="flex items-center gap-3 min-w-0">
@@ -303,18 +104,18 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
             Lens<span className="text-[#E8B84B]">Math</span>
           </Link>
 
-          {/* Page badge */}
+          {/* Page badge (desktop only >= 1150px) */}
           {pageName && (
-            <span className="hidden sm:inline text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-[#E8B84B] font-mono font-semibold border border-white/10 shrink-0">
+            <span className="hidden min-[1150px]:inline text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-[#E8B84B] font-mono font-semibold border border-white/10 shrink-0">
               {pageName}
             </span>
           )}
 
           {/* Separator */}
-          <span className="h-4 w-px bg-white/20 hidden sm:block shrink-0" />
+          <span className="h-4 w-px bg-white/20 hidden min-[1150px]:block shrink-0" />
 
-          {/* Nav links */}
-          <nav className="hidden sm:flex items-center gap-1">
+          {/* Desktop Nav links (visible only on >= 1150px) */}
+          <nav className="hidden min-[1150px]:flex items-center gap-1">
             <Link
               href="/"
               className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${
@@ -363,35 +164,36 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
         </div>
 
         {/* ── RIGHT ── */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 min-[1150px]:gap-2 shrink-0">
           {isLoading ? (
             <span className="text-xs text-white/50 font-mono animate-pulse">Đang tải...</span>
           ) : user ? (
             <>
-              {/* Notification Bell */}
+              {/* Notification Bell (always visible) */}
               <NotificationBell />
 
-              {/* My posts button */}
-              <Suspense fallback={null}>
-                <MyPostsButton />
-              </Suspense>
+              {/* My posts button (desktop >= 1150px) */}
+              <div className="hidden min-[1150px]:block">
+                <Suspense fallback={null}>
+                  <MyPostsButton />
+                </Suspense>
+              </div>
 
-              {/* New post button */}
+              {/* New post button (desktop >= 1150px) */}
               {!hideNewPostButton && (
                 <Link
                   href="/editor"
-                  className="flex items-center gap-1.5 mr-2 px-3.5 py-1.5 text-xs font-bold rounded-md bg-[#E8B84B] hover:bg-[#F0CC70] text-[#1A1E2C] transition-colors shadow-sm"
+                  className="hidden min-[1150px]:flex items-center gap-1.5 mr-2 px-3.5 py-1.5 text-xs font-bold rounded-md bg-[#E8B84B] hover:bg-[#F0CC70] text-[#1A1E2C] transition-colors shadow-sm"
                 >
-                  <span className="hidden sm:inline">+ Bài viết mới</span>
-                  <span className="sm:hidden">+</span>
+                  <span>+ Bài viết mới</span>
                   <PenSquare size={13} />
                 </Link>
               )}
 
-              {/* Avatar + info — links to /profile */}
+              {/* Avatar — desktop >= 1150px */}
               <Link
                 href="/profile"
-                className="hidden md:flex items-center gap-2 mr-1 group rounded-md px-1.5 py-1 hover:bg-white/10 transition-colors"
+                className="hidden min-[1150px]:flex items-center gap-2 mr-1 group rounded-md px-1.5 py-1 hover:bg-white/10 transition-colors"
                 title="Trang cá nhân"
               >
                 <div className="w-7 h-7 rounded-full bg-[#E8B84B]/20 border border-[#E8B84B]/40 text-[#E8B84B] flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 group-hover:border-[#E8B84B]/80 transition-colors">
@@ -412,34 +214,242 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
                 </div>
               </Link>
 
-              {/* Logout */}
+              {/* Logout (desktop >= 1150px) */}
               <button
                 onClick={logout}
                 title="Đăng xuất"
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 text-white hover:bg-white/10 transition-colors"
+                className="hidden min-[1150px]:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <LogOut size={13} />
-                <span className="hidden sm:inline">Đăng xuất</span>
+                <span>Đăng xuất</span>
               </button>
             </>
           ) : (
             <>
-              <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
+              <span className="hidden min-[1150px]:inline text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
                 Guest
               </span>
               <Link
                 href="/auth/login"
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 text-white hover:bg-white/10 transition-colors"
+                className="hidden min-[1150px]:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 text-white hover:bg-white/10 transition-colors"
               >
                 <LogIn size={13} />
-                <span className="hidden sm:inline">Đăng nhập</span>
+                <span>Đăng nhập</span>
               </Link>
               <Link
                 href="/auth/register"
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-md bg-[#E8B84B] hover:bg-[#F0CC70] text-[#1A1E2C] transition-colors"
+                className="hidden min-[1150px]:flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-md bg-[#E8B84B] hover:bg-[#F0CC70] text-[#1A1E2C] transition-colors"
               >
                 <UserPlus size={13} />
-                <span className="hidden sm:inline">Đăng ký</span>
+                <span>Đăng ký</span>
+              </Link>
+            </>
+          )}
+
+          {/* Hamburger (3 gạch) – visible when < 1150px */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="min-[1150px]:hidden p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {/* ─── Slider Navigation Drawer (< 1150px) ─── */}
+      {/* Backdrop */}
+      <div
+        className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-50 transition-opacity duration-300 min-[1150px]:hidden ${
+          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+
+      {/* Slider Drawer Panel */}
+      <div
+        className={`fixed top-0 right-0 h-full w-[300px] sm:w-[340px] max-w-[85vw] bg-[#1E2A45] text-white z-50 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out min-[1150px]:hidden ${
+          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        {/* Drawer Header */}
+        <div className="h-16 px-5 border-b border-[#141D30] flex items-center justify-between shrink-0 bg-[#141D30]/60">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-lg font-extrabold tracking-tight text-white flex items-center gap-0.5"
+            >
+              Lens<span className="text-[#E8B84B]">Math</span>
+            </Link>
+            {pageName && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[#E8B84B] font-mono font-semibold">
+                {pageName}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            aria-label="Đóng menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* User Card inside Slider Nav */}
+        {user ? (
+          <div className="p-4 border-b border-white/10 bg-white/5">
+            <Link
+              href="/profile"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 group"
+            >
+              <div className="w-10 h-10 rounded-full bg-[#E8B84B]/20 border border-[#E8B84B]/50 text-[#E8B84B] flex items-center justify-center font-bold text-sm overflow-hidden shrink-0 group-hover:border-[#E8B84B] transition-colors">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.displayName || user.username} className="w-full h-full object-cover" />
+                ) : (
+                  (user.displayName || user.username).substring(0, 2).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold text-white group-hover:text-[#E8B84B] transition-colors truncate flex items-center gap-1.5">
+                  <span className="truncate">{user.displayName || user.username}</span>
+                  {isAdmin && (
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-red-500/30 text-red-300 font-bold border border-red-500/40 shrink-0">
+                      ADMIN
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-[#E8B84B] font-mono truncate">@{user.username}</div>
+              </div>
+            </Link>
+          </div>
+        ) : (
+          <div className="p-4 border-b border-white/10 bg-white/5 flex items-center justify-between">
+            <span className="text-xs text-white/70">Bạn đang là khách</span>
+            <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
+              Guest
+            </span>
+          </div>
+        )}
+
+        {/* Navigation & Action Links */}
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-1.5">
+          <div className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-3 mb-1">
+            Điều hướng
+          </div>
+          <Link
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              isActive('/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+            }`}
+          >
+            Home
+          </Link>
+          <Link
+            href="/blog"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              isActive('/blog') || pathname.startsWith('/blog/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+            }`}
+          >
+            Blog
+          </Link>
+          <Link
+            href="/about"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              isActive('/about') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+            }`}
+          >
+            About Us
+          </Link>
+
+          {isAdmin && (
+            <Link
+              href="/admin/reports"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-red-300 hover:bg-red-500/15 transition-colors"
+            >
+              <ShieldAlert size={16} />
+              Báo cáo vi phạm
+            </Link>
+          )}
+
+          <div className="my-2 border-t border-white/10" />
+
+          {/* User actions */}
+          {user ? (
+            <>
+              <div className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-3 mb-1">
+                Tài khoản & Bài viết
+              </div>
+
+              {!hideNewPostButton && (
+                <Link
+                  href="/editor"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#E8B84B] text-[#1A1E2C] hover:bg-[#F0CC70] transition-colors shadow-sm mb-1"
+                >
+                  <PenSquare size={16} />
+                  <span>+ Bài viết mới</span>
+                </Link>
+              )}
+
+              <Link
+                href="/my-posts"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  isActive('/my-posts') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <FileEdit size={16} />
+                <span>Bài viết của tôi</span>
+              </Link>
+
+              <Link
+                href="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  isActive('/profile') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <Award size={16} />
+                <span>Hồ sơ cá nhân</span>
+              </Link>
+
+              <div className="mt-auto pt-4 border-t border-white/10">
+                <button
+                  onClick={() => { logout(); setMobileMenuOpen(false); }}
+                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors text-left w-full cursor-pointer"
+                >
+                  <LogOut size={16} />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-3 mb-1">
+                Tài khoản
+              </div>
+              <Link
+                href="/auth/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white hover:bg-white/10 transition-colors border border-white/20 mb-2"
+              >
+                <LogIn size={16} />
+                <span>Đăng nhập</span>
+              </Link>
+              <Link
+                href="/auth/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#E8B84B] text-[#1A1E2C] hover:bg-[#F0CC70] transition-colors shadow-sm"
+              >
+                <UserPlus size={16} />
+                <span>Đăng ký tài khoản</span>
               </Link>
             </>
           )}

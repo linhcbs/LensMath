@@ -136,9 +136,9 @@ Dự án đã cấu hình sẵn bộ kiểm thử đơn vị (Unit Tests) và ki
     ```bash
     npm run test --workspace=apps/backend
     ```
-*   **Chạy E2E Tests:**
+*   **Chạy toàn bộ Unit Tests & E2E Tests:**
     ```bash
-    npm run test:e2e --workspace=apps/backend
+    npm run test:all
     ```
 
 ---
@@ -159,3 +159,147 @@ Dự án đã cấu hình sẵn bộ kiểm thử đơn vị (Unit Tests) và ki
     # Build Frontend
     npm run build:frontend
     ```
+
+---
+
+## 7. Hướng dẫn Chia sẻ Bản dùng thử Nội bộ cho Team (Không public lên Internet)
+
+Khi cần mời các thành viên **non-dev** (Tester, PM, Designer, v.v.) vào trải nghiệm và dùng thử trực tiếp web app mà **không đưa mã nguồn hoặc dữ liệu lên Internet công cộng**, bạn có 3 giải pháp an toàn sau:
+
+### Cách 1: Chia sẻ qua mạng LAN / WiFi Nội bộ (Đơn giản nhất - Cùng văn phòng / Cùng nhà)
+
+Nếu máy bạn và máy các bạn non-dev cùng kết nối chung một mạng WiFi hoặc mạng dây LAN:
+
+1. **Lấy địa chỉ IP nội bộ của máy bạn:**
+   * **Linux / macOS:** Mở terminal chạy `ip a` hoặc `ifconfig` (tìm địa chỉ `192.168.x.x` hoặc `10.x.x.x`).
+   * **Windows:** Mở Command Prompt chạy `ipconfig` (tìm trường *IPv4 Address*).
+   *(Ví dụ IP máy bạn là `192.168.1.50`)*
+
+2. **Cấu hình file `.env` ở thư mục gốc:**
+   ```env
+   # Chỉ định Frontend gọi API qua IP LAN của máy bạn
+   NEXT_PUBLIC_API_URL=http://192.168.1.50:4000/api
+   FRONTEND_URL=http://192.168.1.50:3000
+   ```
+
+3. **Chạy server với cờ lắng nghe toàn bộ giao diện mạng (`-H 0.0.0.0`):**
+   * **Terminal 1 (Backend):**
+     ```bash
+     npm run dev:backend
+     ```
+   * **Terminal 2 (Frontend):**
+     ```bash
+     npm run dev --workspace=apps/frontend -- -H 0.0.0.0
+     ```
+
+4. **Gửi link cho team:**
+   Các thành viên trong cùng mạng WiFi chỉ cần mở trình duyệt và truy cập:
+   👉 **`http://192.168.1.50:3000`**
+
+---
+
+### Cách 2: Chia sẻ qua Mạng riêng ảo Mesh VPN (Tailscale) - Khuyên dùng khi làm việc từ xa (WFH)
+
+Nếu các thành viên trong team làm việc từ xa hoặc ở các mạng WiFi khác nhau, nhưng vẫn **tuyệt đối không muốn mở port ra Internet công cộng**:
+
+1. Cài đặt **[Tailscale](https://tailscale.com/)** (Miễn phí, cài đặt 1 click trên Windows / Mac / Linux / iOS / Android).
+2. Tạo 1 Tailnet chung cho team và mời các thành viên tham gia.
+3. Mỗi thiết bị sẽ nhận được một địa chỉ IP riêng nội bộ (ví dụ: `100.80.90.100`).
+4. Cấu hình `.env`:
+   ```env
+   NEXT_PUBLIC_API_URL=http://100.80.90.100:4000/api
+   FRONTEND_URL=http://100.80.90.100:3000
+   ```
+5. Chạy dev server với `-H 0.0.0.0` và gửi link `http://100.80.90.100:3000` cho đồng nghiệp đã kết nối Tailscale. Mọi dữ liệu được mã hóa đầu-cuối qua giao thức WireGuard riêng tư.
+
+---
+
+### Cách 3: Chạy trọn gói Full-stack qua Docker trên 1 máy Server nội bộ (On-Premise)
+
+Nếu công ty bạn có 1 máy tính để bàn hoặc server nội bộ trong văn phòng:
+
+1. Clone source code lên máy đó.
+2. Tạo file `.env` tương ứng.
+3. Chạy 1 lệnh duy nhất với Docker Compose Production:
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+4. Toàn bộ PostgreSQL, Redis, NestJS Backend và Next.js Frontend sẽ tự động khởi động dưới dạng container. Bất kỳ ai trong mạng văn phòng chỉ cần truy cập vào IP của máy server đó (cổng `3000`).
+
+---
+
+## 8. Hướng dẫn Triển khai (Deployment Guide)
+
+LensMath được thiết kế linh hoạt, hỗ trợ 2 mô hình triển khai phổ biến:
+
+---
+
+### Lựa chọn 1: Triển khai Full-stack bằng Docker Compose (VPS / Server riêng / Cloud VM)
+
+Phù hợp khi bạn thuê VPS (Ubuntu 22.04 / 24.04 trên DigitalOcean, Hetzner, AWS EC2, Linode, v.v.):
+
+#### 1. Cài đặt Docker & Docker Compose trên VPS
+```bash
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+```
+
+#### 2. Clone dự án và cấu hình biến môi trường
+```bash
+git clone <URL_REPO_CUA_BAN> /opt/lensmath
+cd /opt/lensmath
+
+# Copy file cấu hình môi trường production
+cp .env.example .env
+nano .env
+```
+*Điền các thông tin production:*
+* `POSTGRES_PASSWORD`: Mật khẩu mạnh cho database
+* `JWT_SECRET` & `JWT_REFRESH_SECRET`: Chuỗi bảo mật ngẫu nhiên
+* `FRONTEND_URL`: `https://lensmath.yourdomain.com`
+* `NEXT_PUBLIC_API_URL`: `https://api.lensmath.yourdomain.com/api` (hoặc `https://lensmath.yourdomain.com/api` nếu dùng Nginx reverse proxy)
+
+#### 3. Khởi động hệ thống
+```bash
+# Build và chạy toàn bộ dịch vụ ở chế độ background
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Chạy migration DB lần đầu tiên
+docker compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+```
+
+#### 4. Cấu hình Nginx Reverse Proxy & Chứng chỉ SSL HTTPS (Tùy chọn)
+Cài đặt Nginx và Certbot để trỏ tên miền và cấp chứng chỉ HTTPS miễn phí:
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+sudo certbot --nginx -d yourdomain.com -d api.yourdomain.com
+```
+
+---
+
+### Lựa chọn 2: Triển khai Managed Cloud (Vercel + Render / Railway + Managed Database)
+
+Phù hợp cho kiến trúc Serverless / PaaS hiện đại, chi phí thấp và tự động scale:
+
+#### 1. Database (PostgreSQL & Redis)
+* Sử dụng **Neon.tech**, **Supabase**, hoặc **Railway PostgreSQL**.
+* Lấy chuỗi kết nối dạng: `postgresql://user:password@host:5432/lensmath?sslmode=require`.
+
+#### 2. Backend (NestJS) -> Triển khai lên Render / Railway / Fly.io
+* **Root Directory:** `apps/backend` (hoặc root monorepo).
+* **Build Command:** `npm run db:generate && npm run build --workspace=packages/database && npm run build --workspace=apps/backend`
+* **Start Command:** `npm run start:prod --workspace=apps/backend`
+* **Cấu hình Environment Variables:**
+  * `DATABASE_URL`: URL PostgreSQL từ bước 1.
+  * `JWT_SECRET`, `JWT_REFRESH_SECRET`: Khóa bí mật.
+  * `FRONTEND_URL`: URL Vercel của Frontend (ví dụ `https://lensmath.vercel.app`).
+  * `CLOUDINARY_URL` / `RESEND_API_KEY`: Khóa dịch vụ media/email nếu có.
+
+#### 3. Frontend (Next.js) -> Triển khai lên Vercel
+* Nhập Repository từ GitHub vào [Vercel](https://vercel.com).
+* **Framework Preset:** `Next.js`.
+* **Root Directory:** `./` (hoặc `apps/frontend`).
+* **Build Command:** `npm run build --workspace=packages/database && npm run build --workspace=apps/frontend`
+* **Environment Variables:**
+  * `NEXT_PUBLIC_API_URL`: `https://your-backend-service.onrender.com/api`
+

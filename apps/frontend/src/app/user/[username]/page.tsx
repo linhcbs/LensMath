@@ -40,8 +40,8 @@ export default function UserProfilePage() {
       usersApi.getProfile(username).then((data) => {
         setProfile(data);
         setLoading(false);
-      }).catch((err) => {
-        console.error(err);
+      }).catch(() => {
+        setProfile(null);
         setLoading(false);
       });
     }

@@ -14,14 +14,17 @@ export class EmailService {
     const smtpPassword = this.configService.get<string>('SMTP_PASSWORD');
     const smtpPort     = parseInt(this.configService.get<string>('SMTP_PORT') || '587', 10);
 
-    this.frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+    const smtpHost     = this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com';
+
+    const rawFrontend = this.configService.get<string>('FRONTEND_URL');
+    this.frontendUrl = rawFrontend ? rawFrontend.split(',')[0].trim() : 'http://localhost:3000';
     this.fromAddress = smtpEmail
       ? `LensMath <${smtpEmail}>`
       : 'LensMath <noreply@lensmath.com>';
 
     if (smtpEmail && smtpPassword) {
       this.transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com',
+        host: smtpHost,
         port: smtpPort,
         secure: smtpPort === 465, // true cho port 465 (SSL), false cho 587 (STARTTLS)
         auth: {

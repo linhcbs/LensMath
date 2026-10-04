@@ -73,7 +73,7 @@ const FEATURES_LIST = [
 
 const TEAM_MEMBERS = [
   {
-    name: 'Linh CBS',
+    name: 'Nguyễn Văn A',
     role: 'Founder & Lead Architect',
     avatar: 'LC',
     bgGradient: 'from-amber-500/20 to-[#E8B84B]/10',
@@ -84,7 +84,7 @@ const TEAM_MEMBERS = [
     github: 'https://github.com',
   },
   {
-    name: 'Minh Anh',
+    name: 'Trần Văn B',
     role: 'Frontend & KaTeX Specialist',
     avatar: 'MA',
     bgGradient: 'from-sky-500/20 to-blue-400/10',
@@ -95,7 +95,7 @@ const TEAM_MEMBERS = [
     github: 'https://github.com',
   },
   {
-    name: 'Gia Bảo',
+    name: 'Hà Thị C',
     role: 'UI/UX & Content Designer',
     avatar: 'GB',
     bgGradient: 'from-purple-500/20 to-pink-400/10',
@@ -104,18 +104,7 @@ const TEAM_MEMBERS = [
     bio: 'Yêu thích nhiếp ảnh nghệ thuật và hình học fractal. Phụ trách thiết kế trải nghiệm người dùng Chalkboard Modern.',
     skills: ['UI/UX Design', 'Chalkboard Theme', 'Fractal Geometry', 'Visual Arts'],
     github: 'https://github.com',
-  },
-  {
-    name: 'Hoàng Nam',
-    role: 'Backend & Database Engineer',
-    avatar: 'HN',
-    bgGradient: 'from-emerald-500/20 to-teal-400/10',
-    borderColor: 'border-emerald-400/40',
-    icon: <Sigma className="w-4 h-4 text-emerald-400" />,
-    bio: 'Phát triển backend RESTful API, quản lý PostgreSQL Prisma schema và hạ tầng xác thực JWT & Google OAuth2.',
-    skills: ['NestJS', 'PostgreSQL', 'Prisma ORM', 'Redis Cache'],
-    github: 'https://github.com',
-  },
+  }
 ];
 
 const BEAUTIFUL_FORMULA = `$$\\oint_C \\mathbf{E} \\cdot d\\mathbf{l} = -\\dfrac{\\partial}{\\partial t} \\iint_S \\mathbf{B} \\cdot d\\mathbf{S}$$`;
@@ -197,7 +186,7 @@ export default function AboutPage() {
                 Tại sao lại là <span className="text-[#C99A2E]">Lens</span>Math?
               </h2>
               <p className="text-slate-600 leading-relaxed">
-                Từ <strong>"Lens"</strong> biểu thị ống kính nhiếp ảnh và thấu kính quan sát — đại diện cho cái nhìn sắc bén, thẩm mỹ và sự khám phá. 
+                Từ <strong>"Lens"</strong> biểu thị ống kính nhiếp ảnh và thấu kính quan sát — đại diện cho cái nhìn sắc bén, thẩm mỹ và sự khám phá.
                 Khi kết hợp với <strong>"Math"</strong>, LensMath mang thông điệp: <em>Nhìn toán học qua lăng kính nghệ thuật và khoa học thị giác.</em>
               </p>
               <div className="flex flex-col gap-3 mt-2">

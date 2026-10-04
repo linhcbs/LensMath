@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, FormEvent, useMemo } from 'react';
+import { useState, FormEvent, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import ReCAPTCHA from 'react-google-recaptcha';
 import AuthLayout from '@/components/auth/AuthLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { ApiError } from '@/lib/api';
+import { ApiError, getApiUrl } from '@/lib/api';
 
 function getPasswordStrength(password: string): { level: number; label: string } {
   if (!password) return { level: 0, label: '' };
@@ -32,9 +33,14 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const [captchaToken, setCaptchaToken] = useState<string>('');
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
+
   const strength = useMemo(() => getPasswordStrength(password), [password]);
 
   const strengthClass = strength.level === 1 ? 'weak' : strength.level === 2 ? 'medium' : 'strong';
+
+  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -51,16 +57,27 @@ export default function RegisterPage() {
       return;
     }
 
+    if (siteKey && !captchaToken) {
+      setError('Vui lòng hoàn thành xác thực reCAPTCHA trước khi tạo tài khoản.');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const result = await register(username, email, password);
+      const result = await register(username, email, password, captchaToken || undefined);
       setSuccess(result.message || 'Đăng ký thành công! Vui lòng kiểm tra email bao gồm cả spam, thư rác để xác thực tài khoản.');
+      // Reset captcha after successful registration
+      recaptchaRef.current?.reset();
+      setCaptchaToken('');
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError('Đã xảy ra lỗi. Vui lòng thử lại.');
       }
+      // Reset captcha on error so user can retry
+      recaptchaRef.current?.reset();
+      setCaptchaToken('');
     } finally {
       setIsLoading(false);
     }
@@ -216,7 +233,21 @@ export default function RegisterPage() {
           </label>
         </div>
 
-        <button type="submit" className="btn btn-primary" disabled={isLoading} id="register-submit-btn">
+        {/* reCAPTCHA v2 – chỉ hiển thị khi NEXT_PUBLIC_RECAPTCHA_SITE_KEY được cấu hình */}
+        {siteKey && (
+          <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'center' }}>
+            <ReCAPTCHA
+              ref={recaptchaRef}
+              sitekey={siteKey}
+              onChange={(token) => setCaptchaToken(token ?? '')}
+              onExpired={() => setCaptchaToken('')}
+              onErrored={() => setCaptchaToken('')}
+              theme="light"
+            />
+          </div>
+        )}
+
+        <button type="submit" className="btn btn-primary max-w-full" disabled={isLoading} id="register-submit-btn" style={{ width: '100%' }}>
           {isLoading ? (
             <>
               <span className="spinner" />
@@ -234,7 +265,7 @@ export default function RegisterPage() {
         type="button"
         className="btn btn-outline"
         id="google-register-btn"
-        onClick={() => { window.location.href = 'http://localhost:4000/api/auth/google'; }}
+        onClick={() => { window.location.href = `${getApiUrl()}/auth/google`; }}
       >
         <svg className="google-icon" viewBox="0 0 48 48">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

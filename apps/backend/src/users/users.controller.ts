@@ -17,6 +17,9 @@ import { UsersService } from './users.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
+import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
+
+import { UpdateProfileDto, ChangePasswordDto } from './dto/user.dto';
 
 @Controller('users')
 export class UsersController {
@@ -128,10 +131,10 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   @Patch('me')
   async updateMe(
-    @Req() req: any,
-    @Body() body: { displayName?: string; bio?: string },
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateProfileDto,
   ) {
-    const userId = req.user.id || req.user.sub;
+    const userId = req.user.id;
     const updated = await this.usersService.update({
       where: { id: userId },
       data: {
@@ -165,9 +168,9 @@ export class UsersController {
       cb(null, true);
     },
   }))
-  async updateAvatar(@Req() req: any, @UploadedFile() file: Express.Multer.File) {
+  async updateAvatar(@Req() req: AuthenticatedRequest, @UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('Chưa có file được upload.');
-    const userId = req.user.id || req.user.sub;
+    const userId = req.user.id;
     const avatarUrl = await this.cloudinaryService.uploadFile(file, 'lensmath/avatars');
     const updated = await this.usersService.update({
       where: { id: userId },
@@ -180,10 +183,10 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   @Patch('me/password')
   async changePassword(
-    @Req() req: any,
-    @Body() body: { currentPassword: string; newPassword: string },
+    @Req() req: AuthenticatedRequest,
+    @Body() body: ChangePasswordDto,
   ) {
-    const userId = req.user.id || req.user.sub;
+    const userId = req.user.id;
     return this.authService.changePassword(userId, body.currentPassword, body.newPassword);
   }
 }

@@ -9,16 +9,14 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import {
-  ReportsService,
-  CreateReportDto,
-  ResolveReportDto,
-  UserPenaltyDto,
-} from './reports.service';
+import { ReportsService } from './reports.service';
+import { CreateReportDto, ResolveReportDto, UserPenaltyDto } from './dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '@lensmath/db';
+import { Throttle } from '@nestjs/throttler';
+import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 
 @Controller('reports')
 export class ReportsController {
@@ -27,10 +25,11 @@ export class ReportsController {
   /**
    * User gửi báo cáo vi phạm (Post, Comment, User)
    */
+  @Throttle({ default: { limit: 5, ttl: 60000 } }) // max 5 reports per minute
   @Post()
   @UseGuards(JwtAuthGuard)
-  async createReport(@Body() dto: CreateReportDto, @Request() req: any) {
-    const reporterId = req.user.id || req.user.sub;
+  async createReport(@Body() dto: CreateReportDto, @Request() req: AuthenticatedRequest) {
+    const reporterId = req.user.id;
     return this.reportsService.create({
       ...dto,
       reporterId,
@@ -67,7 +66,7 @@ export class ReportsController {
   @Post('resolve')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  async resolveReports(@Body() dto: ResolveReportDto, @Request() req: any) {
+  async resolveReports(@Body() dto: ResolveReportDto, @Request() req: AuthenticatedRequest) {
     return this.reportsService.resolveReports(dto, req.user);
   }
 
@@ -77,7 +76,7 @@ export class ReportsController {
   @Post('user-penalty')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  async handleUserPenalty(@Body() dto: UserPenaltyDto, @Request() req: any) {
+  async handleUserPenalty(@Body() dto: UserPenaltyDto, @Request() req: AuthenticatedRequest) {
     return this.reportsService.handleUserPenalty(dto, req.user);
   }
 }

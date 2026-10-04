@@ -6,14 +6,19 @@ import * as path from 'path';
 @Controller('uploads')
 export class UploadsController {
   private readonly logger = new Logger(UploadsController.name);
-  private uploadsDir = path.join(process.cwd(), 'uploads');
+  private uploadsDir = path.resolve(process.cwd(), 'uploads');
 
   @Get(':filename')
   async serveFile(@Param('filename') filename: string, @Res() res: Response) {
-    const filePath = path.join(this.uploadsDir, filename);
+    // Only allow alphanumeric hex/uuid filenames with whitelisted image extensions
+    if (!/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|gif|webp)$/i.test(filename)) {
+      throw new NotFoundException('Tệp tin không tồn tại');
+    }
 
-    // Security check: ensure path is within uploads directory
-    if (!filePath.startsWith(this.uploadsDir)) {
+    const filePath = path.resolve(this.uploadsDir, filename);
+
+    // Strict directory containment check to prevent path traversal
+    if (!filePath.startsWith(this.uploadsDir + path.sep)) {
       throw new NotFoundException('Tệp tin không tồn tại');
     }
 
@@ -27,18 +32,14 @@ export class UploadsController {
       '.jpeg': 'image/jpeg',
       '.png': 'image/png',
       '.gif': 'image/gif',
-      '.svg': 'image/svg+xml',
       '.webp': 'image/webp',
-      '.mp3': 'audio/mpeg',
-      '.wav': 'audio/wav',
-      '.mp4': 'video/mp4',
-      '.webm': 'video/webm',
-      '.pdf': 'application/pdf',
     };
 
     const contentType = contentTypeMap[ext] || 'application/octet-stream';
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 
     const fileStream = fs.createReadStream(filePath);
     fileStream.pipe(res);

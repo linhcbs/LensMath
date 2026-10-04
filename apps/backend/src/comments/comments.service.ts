@@ -9,6 +9,7 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { UserRole } from '@lensmath/db';
 import { GamificationService } from '../users/gamification.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { stripAllHtml } from '../common/sanitize';
 
 @Injectable()
 export class CommentsService {
@@ -86,9 +87,11 @@ export class CommentsService {
       parentAuthorId = parent.authorId;
     }
 
+    const cleanContent = stripAllHtml(dto.content);
+
     const newComment = await this.prisma.client.comment.create({
       data: {
-        content: dto.content,
+        content: cleanContent,
         authorId,
         postId: dto.postId,
         parentCommentId: dto.parentCommentId ?? null,
