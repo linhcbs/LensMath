@@ -28,6 +28,7 @@
     "test:all": "npm run test --workspace=apps/backend && npm run test:e2e --workspace=apps/backend",
     "db:generate": "npm run db:generate --workspace=packages/database",
     "db:migrate": "npm run db:migrate --workspace=packages/database",
+    "db:deploy": "npm run db:deploy --workspace=packages/database",
     "db:push": "npm run db:push --workspace=packages/database",
     "db:studio": "npm run db:studio --workspace=packages/database",
     "install:all": "npm install"
