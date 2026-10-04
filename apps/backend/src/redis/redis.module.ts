@@ -16,6 +16,8 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
         const port = configService.get<number>('REDIS_PORT', 6379);
         const password = configService.get<string>('REDIS_PASSWORD');
 
+        const isUpstash = host.includes('upstash.io');
+
         const client = new Redis({
           host,
           port,
@@ -24,6 +26,8 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
           // Graceful reconnect so the app can still start even if Redis is down in dev
           maxRetriesPerRequest: 3,
           enableReadyCheck: false,
+          // Upstash requires TLS (rediss://) — enable when not on localhost
+          ...(isUpstash ? { tls: {} } : {}),
         });
 
         client.on('connect', () => logger.log(`Redis connected to ${host}:${port}`));
