@@ -178,11 +178,11 @@ export default function TermsOfServicePage() {
               <div className="mt-6 pt-5 border-t border-white/10 text-xs text-slate-400 flex flex-col gap-2">
                 <span>Cần làm rõ các điều khoản?</span>
                 <a
-                  href="mailto:support@lensmath.com"
+                  href="mailto:eyeflazh@gmail.com"
                   className="text-[#E8B84B] hover:underline flex items-center gap-1.5 font-medium"
                 >
                   <Mail size={13} />
-                  support@lensmath.com
+                  eyeflazh@gmail.com
                 </a>
               </div>
             </div>

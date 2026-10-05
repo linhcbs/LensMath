@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "LensMath — Toán học & Nghệ thuật",
   description:
     "Cộng đồng trực tuyến kết hợp diễn đàn hỏi-đáp và blog chia sẻ kiến thức toán học cùng nghệ thuật thị giác.",
+  verification: {
+    google: "5d7Cz41A_oXKr7hpYRMcOqkLDIUp4AckyJs_wBfDv58",
+  },
 };
 
 export default function RootLayout({

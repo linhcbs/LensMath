@@ -20,18 +20,21 @@ import {
   Server,
   KeyRound,
   FileCheck2,
+  ExternalLink,
+  Cpu,
 } from 'lucide-react';
 
 const SECTIONS = [
   { id: 'tong-quan', title: '1. Tổng quan & Cam kết bảo mật', icon: ShieldCheck },
   { id: 'thu-thap', title: '2. Thông tin chúng tôi thu thập', icon: Database },
-  { id: 'muc-dich', title: '3. Mục đích sử dụng dữ liệu', icon: Eye },
-  { id: 'chia-se', title: '4. Chia sẻ và tiết lộ thông tin', icon: Share2 },
-  { id: 'bao-mat', title: '5. Lưu trữ và Bảo mật dữ liệu', icon: Lock },
-  { id: 'cookies', title: '6. Cookie & Lưu trữ cục bộ', icon: Cookie },
-  { id: 'quyen-nguoi-dung', title: '7. Quyền của người dùng', icon: UserCheck },
-  { id: 'hoc-sinh', title: '8. Bảo vệ trẻ vị thành niên & Học sinh', icon: GraduationCap },
-  { id: 'thay-doi-lien-he', title: '9. Thay đổi chính sách & Kênh liên hệ', icon: Mail },
+  { id: 'google-data-policy', title: '3. Chính sách dữ liệu Google & Limited Use', icon: Sparkles },
+  { id: 'muc-dich', title: '4. Mục đích sử dụng dữ liệu', icon: Eye },
+  { id: 'chia-se', title: '5. Chia sẻ và tiết lộ thông tin', icon: Share2 },
+  { id: 'bao-mat', title: '6. Lưu trữ và Bảo mật dữ liệu', icon: Lock },
+  { id: 'cookies', title: '7. Cookie & Lưu trữ cục bộ', icon: Cookie },
+  { id: 'quyen-nguoi-dung', title: '8. Quyền của người dùng', icon: UserCheck },
+  { id: 'hoc-sinh', title: '9. Bảo vệ trẻ vị thành niên & Học sinh', icon: GraduationCap },
+  { id: 'thay-doi-lien-he', title: '10. Thay đổi chính sách & Kênh liên hệ', icon: Mail },
 ];
 
 export default function PrivacyPolicyPage() {
@@ -90,21 +93,21 @@ export default function PrivacyPolicyPage() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8B84B]/10 border border-[#E8B84B]/30 text-[#E8B84B] text-xs font-mono mb-4">
                 <ShieldCheck size={14} />
-                <span>BẢO MẬT &amp; QUYỀN RIÊNG TƯ</span>
+                <span>BẢO MẬT &amp; QUYỀN RIÊNG TƯ / PRIVACY POLICY</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-3">
                 Chính Sách Bảo Mật
               </h1>
               <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-                LensMath cam kết tôn trọng, bảo vệ thông tin cá nhân và dữ liệu học thuật của bạn.
-                Văn bản này làm rõ cách chúng tôi thu thập, sử dụng và bảo mật dữ liệu của bạn.
+                LensMath cam kết tôn trọng, bảo vệ thông tin cá nhân và dữ liệu học thuật của bạn. 
+                Văn bản này làm rõ cách chúng tôi thu thập, sử dụng, tuân thủ chính sách dữ liệu Google OAuth và bảo mật thông tin người dùng.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 p-4 rounded-xl bg-white/[0.04] border border-white/10 backdrop-blur-sm text-xs text-slate-300 w-full md:w-auto min-w-[240px]">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Phiên bản hiệu lực: <strong>v1.2</strong></span>
+                <span>Phiên bản hiệu lực: <strong>v1.3</strong></span>
               </div>
               <div className="flex items-center gap-2 text-slate-400">
                 <RefreshCw size={13} className="text-[#E8B84B]" />
@@ -112,7 +115,7 @@ export default function PrivacyPolicyPage() {
               </div>
               <div className="flex items-center gap-2 text-slate-400">
                 <Lock size={13} className="text-sky-400" />
-                <span>Mã hóa SSL/TLS 256-bit</span>
+                <span>Google API Limited Use Compliant</span>
               </div>
             </div>
           </div>
@@ -123,21 +126,21 @@ export default function PrivacyPolicyPage() {
               <KeyRound className="w-5 h-5 text-[#E8B84B] shrink-0 mt-0.5" />
               <div>
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Mã hóa an toàn</h4>
-                <p className="text-xs text-slate-400 leading-relaxed">Mật khẩu được băm bằng thuật toán hiện đại, bảo vệ dữ liệu 100%.</p>
+                <p className="text-xs text-slate-400 leading-relaxed">Mật khẩu và dữ liệu được mã hóa chuẩn HTTPS / TLS 1.3 và thuật toán bảo mật cao cấp.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/5">
               <FileCheck2 className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Không bán dữ liệu</h4>
-                <p className="text-xs text-slate-400 leading-relaxed">Chúng tôi không bao giờ bán thông tin cá nhân của bạn cho bên thứ ba.</p>
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Tuân thủ Google API</h4>
+                <p className="text-xs text-slate-400 leading-relaxed">Tuân thủ đầy đủ Google API Services User Data Policy bao gồm yêu cầu Limited Use.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/5">
               <UserCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Quyền kiểm soát</h4>
-                <p className="text-xs text-slate-400 leading-relaxed">Bạn có toàn quyền xem, sửa đổi hoặc xóa tài khoản vĩnh viễn.</p>
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Toàn quyền dữ liệu</h4>
+                <p className="text-xs text-slate-400 leading-relaxed">Bạn có thể ngắt kết nối Google hoặc yêu cầu xóa dữ liệu cá nhân bất kỳ lúc nào.</p>
               </div>
             </div>
           </div>
@@ -147,7 +150,7 @@ export default function PrivacyPolicyPage() {
       {/* Main Content Layout */}
       <main className="max-w-5xl mx-auto px-6 py-12 flex-1 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-
+          
           {/* Sticky Table of Contents (Desktop) */}
           <aside className="lg:col-span-4 sticky top-24 hidden lg:block">
             <div className="p-5 rounded-2xl bg-[#141D30]/80 border border-white/10 backdrop-blur-md">
@@ -163,10 +166,11 @@ export default function PrivacyPolicyPage() {
                     <button
                       key={sec.id}
                       onClick={() => scrollTo(sec.id)}
-                      className={`text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center gap-2.5 ${isActive
+                      className={`text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center gap-2.5 ${
+                        isActive
                           ? 'bg-[#E8B84B]/15 text-[#E8B84B] font-semibold border border-[#E8B84B]/30'
                           : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                        }`}
+                      }`}
                     >
                       <Icon size={14} className={isActive ? 'text-[#E8B84B]' : 'text-slate-400'} />
                       <span className="truncate">{sec.title}</span>
@@ -176,13 +180,13 @@ export default function PrivacyPolicyPage() {
               </nav>
 
               <div className="mt-6 pt-5 border-t border-white/10 text-xs text-slate-400 flex flex-col gap-2">
-                <span>Cần hỗ trợ về quyền riêng tư?</span>
+                <span>Cần hỗ trợ về quyền riêng tư &amp; dữ liệu?</span>
                 <a
-                  href="mailto:privacy@lensmath.com"
+                  href="mailto:eyeflazh@gmail.com"
                   className="text-[#E8B84B] hover:underline flex items-center gap-1.5 font-medium"
                 >
                   <Mail size={13} />
-                  privacy@lensmath.com
+                  eyeflazh@gmail.com
                 </a>
               </div>
             </div>
@@ -190,7 +194,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Policy Document Content */}
           <div className="lg:col-span-8 flex flex-col gap-10">
-
+            
             {/* 1. Tổng quan */}
             <section id="tong-quan" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
@@ -222,14 +226,14 @@ export default function PrivacyPolicyPage() {
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>Chúng tôi phân loại các thông tin thu thập thành ba nhóm chính:</p>
-
+                
                 <div className="space-y-3">
                   <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
                     <h4 className="font-semibold text-white text-sm mb-1 text-[#E8B84B]">a. Dữ liệu tài khoản trực tiếp do bạn cung cấp</h4>
                     <ul className="list-disc pl-5 space-y-1 text-xs text-slate-300">
                       <li><strong>Tên tài khoản (Username):</strong> Để định danh bạn trong hệ thống và hiển thị trên các bài viết, bình luận.</li>
                       <li><strong>Địa chỉ Email:</strong> Dùng để xác thực tài khoản, nhận liên kết đặt lại mật khẩu và các thông báo hệ thống quan trọng.</li>
-                      <li><strong>Mật khẩu đã được mã hóa:</strong> Chúng tôi chỉ lưu chuỗi băm (hash) bảo mật, không bao giờ lưu trữ mật khẩu ở dạng văn bản thô.</li>
+                      <li><strong>Mật khẩu đã được mã hóa:</strong> Chúng tôi chỉ lưu chuỗi băm (hash) bảo mật qua Bcrypt, không bao giờ lưu trữ mật khẩu ở dạng văn bản thô.</li>
                       <li><strong>Thông tin hồ sơ bổ sung (tùy chọn):</strong> Ảnh đại diện (avatar), tiểu sử (bio), liên kết mạng xã hội hoặc trường học/đơn vị công tác.</li>
                     </ul>
                   </div>
@@ -255,13 +259,84 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 3. Mục đích */}
+            {/* 3. Chính sách dữ liệu Google & Limited Use (MANDATORY FOR GOOGLE VERIFICATION) */}
+            <section id="google-data-policy" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/60 border border-[#E8B84B]/40 shadow-lg">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-[#E8B84B]/20 border border-[#E8B84B]/50 text-[#E8B84B]">
+                  <Sparkles size={20} />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">3. Chính sách Dữ liệu Người dùng Google API &amp; Limited Use</h2>
+                  <span className="text-xs text-[#E8B84B] font-mono">Google API Services User Data Policy Compliance</span>
+                </div>
+              </div>
+              
+              <div className="space-y-4 text-sm text-slate-200 leading-relaxed">
+                <p>
+                  Khi bạn sử dụng tính năng <strong>&ldquo;Đăng nhập bằng Google&rdquo; (Google Sign-In / Google OAuth)</strong> trên LensMath, ứng dụng của chúng tôi sẽ yêu cầu quyền truy cập vào các phạm vi (scopes) cơ bản sau:
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/10">
+                    <code className="text-[#E8B84B] font-mono block mb-1">openid</code>
+                    <p className="text-slate-300">Xác thực danh tính người dùng bảo mật qua OpenID Connect standard.</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/10">
+                    <code className="text-sky-400 font-mono block mb-1">.../auth/userinfo.email</code>
+                    <p className="text-slate-300">Thu nhận địa chỉ email của bạn để tạo tài khoản và gửi thông báo.</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/10">
+                    <code className="text-emerald-400 font-mono block mb-1">.../auth/userinfo.profile</code>
+                    <p className="text-slate-300">Thu nhận tên hiển thị và ảnh đại diện (avatar) công khai từ hồ sơ Google.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  <h4 className="font-semibold text-white text-sm">Cách LensMath sử dụng, lưu trữ và bảo vệ dữ liệu Google của bạn:</h4>
+                  <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-300">
+                    <li><strong>Mục đích duy nhất:</strong> Dữ liệu từ Google chỉ được sử dụng để xác thực danh tính phiên đăng nhập, tạo tài khoản người dùng tương ứng trên LensMath và hiển thị ảnh đại diện/tên người dùng khi bạn đăng bài viết hoặc bình luận.</li>
+                    <li><strong>Không bán hoặc chia sẻ thương mại:</strong> Chúng tôi <strong>không bao giờ bán, cho thuê hoặc chuyển nhượng</strong> dữ liệu thu nhận từ Google API cho bất kỳ bên thứ ba, mạng lưới quảng cáo, hoặc sàn giao dịch dữ liệu nào.</li>
+                    <li><strong>Không sử dụng để huấn luyện AI/ML tổng quát:</strong> Dữ liệu nhận được từ Google API tuyệt đối <strong>không được sử dụng để phát triển, huấn luyện hoặc tinh chỉnh (fine-tune) bất kỳ mô hình trí tuệ nhân tạo (AI) hay học máy (Machine Learning) tổng quát nào</strong>.</li>
+                    <li><strong>Không cho phép con người đọc dữ liệu:</strong> Không nhân viên hay cá nhân nào được phép đọc dữ liệu người dùng Google của bạn, trừ trường hợp có sự đồng ý rõ ràng của bạn, để phục vụ mục đích an ninh bảo mật điều tra gian lận, hoặc theo yêu cầu cưỡng chế hợp pháp của cơ quan pháp luật.</li>
+                  </ul>
+                </div>
+
+                {/* REQUIRED GOOGLE LIMITED USE STATEMENT BOX */}
+                <div className="p-4 rounded-xl bg-[#0E1524] border border-[#E8B84B]/40 text-xs text-slate-200 space-y-2">
+                  <div className="flex items-center gap-2 text-[#E8B84B] font-bold">
+                    <ShieldCheck size={16} />
+                    <span>Cam kết tuân thủ chính sách Limited Use của Google (English &amp; Tiếng Việt):</span>
+                  </div>
+                  <p className="italic text-slate-300 border-l-2 border-[#E8B84B] pl-3 py-1 font-mono text-[11px] leading-relaxed">
+                    &ldquo;LensMath&apos;s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-[#E8B84B] underline">Google API Services User Data Policy</a>, including the Limited Use requirements.&rdquo;
+                  </p>
+                  <p className="text-slate-400 text-xs">
+                    (Việc LensMath sử dụng và chuyển giao thông tin nhận được từ Google API cho bất kỳ ứng dụng nào khác sẽ tuân thủ Chính sách dữ liệu người dùng của Dịch vụ Google API, bao gồm các yêu cầu về Sử dụng hạn chế - Limited Use).
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 text-xs text-slate-300">
+                  <span>Bạn có thể thu hồi quyền truy cập Google của LensMath bất kỳ lúc nào tại:</span>
+                  <a
+                    href="https://myaccount.google.com/permissions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#E8B84B] transition-colors whitespace-nowrap font-medium"
+                  >
+                    Google Account Permissions
+                    <ExternalLink size={12} />
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Mục đích */}
             <section id="muc-dich" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-purple-400/10 border border-purple-400/30 text-purple-400">
                   <Eye size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">3. Mục đích sử dụng dữ liệu</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">4. Mục đích sử dụng dữ liệu</h2>
               </div>
               <div className="space-y-3 text-sm text-slate-300 leading-relaxed">
                 <p>LensMath sử dụng thông tin của bạn cho các mục đích chính sau đây:</p>
@@ -286,13 +361,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 4. Chia sẻ */}
+            {/* 5. Chia sẻ */}
             <section id="chia-se" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-400">
                   <Share2 size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">4. Chia sẻ và tiết lộ thông tin</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">5. Chia sẻ và tiết lộ thông tin</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>
@@ -308,13 +383,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 5. Bảo mật */}
+            {/* 6. Bảo mật */}
             <section id="bao-mat" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-emerald-400/10 border border-emerald-400/30 text-emerald-400">
                   <Lock size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">5. Lưu trữ và Bảo mật dữ liệu</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">6. Lưu trữ và Bảo mật dữ liệu</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>Chúng tôi áp dụng các tiêu chuẩn an ninh thông tin nghiêm ngặt trong thiết kế phần mềm:</p>
@@ -330,7 +405,7 @@ export default function PrivacyPolicyPage() {
                     <KeyRound className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
                     <div>
                       <h5 className="font-semibold text-white text-xs mb-1">Băm mật khẩu an toàn</h5>
-                      <p className="text-xs text-slate-400">Sử dụng thuật toán băm khóa đa vòng (Bcrypt/Argon2) với muối ngẫu nhiên (salt).</p>
+                      <p className="text-xs text-slate-400">Sử dụng thuật toán băm khóa đa vòng (Bcrypt) với muối ngẫu nhiên (salt).</p>
                     </div>
                   </div>
                 </div>
@@ -340,13 +415,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 6. Cookies */}
+            {/* 7. Cookies */}
             <section id="cookies" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-400">
                   <Cookie size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">6. Cookie &amp; Lưu trữ cục bộ</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">7. Cookie &amp; Lưu trữ cục bộ</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>
@@ -360,13 +435,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 7. Quyền người dùng */}
+            {/* 8. Quyền người dùng */}
             <section id="quyen-nguoi-dung" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-sky-400/10 border border-sky-400/30 text-sky-400">
                   <UserCheck size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">7. Quyền của người dùng</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">8. Quyền của người dùng</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>Bạn giữ đầy đủ quyền kiểm soát đối với thông tin cá nhân của mình tại LensMath:</p>
@@ -391,13 +466,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 8. Học sinh */}
+            {/* 9. Học sinh */}
             <section id="hoc-sinh" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-purple-400/10 border border-purple-400/30 text-purple-400">
                   <GraduationCap size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">8. Bảo vệ trẻ vị thành niên &amp; Học sinh</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">9. Bảo vệ trẻ vị thành niên &amp; Học sinh</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>
@@ -411,13 +486,13 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            {/* 9. Thay đổi & Liên hệ */}
+            {/* 10. Thay đổi & Liên hệ */}
             <section id="thay-doi-lien-he" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-[#E8B84B]/10 border border-[#E8B84B]/30 text-[#E8B84B]">
                   <Mail size={20} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">9. Thay đổi chính sách &amp; Kênh liên hệ</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">10. Thay đổi chính sách &amp; Kênh liên hệ</h2>
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>
@@ -426,13 +501,13 @@ export default function PrivacyPolicyPage() {
                 <div className="p-5 rounded-xl bg-gradient-to-r from-amber-500/10 via-[#1E2A45] to-sky-500/10 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
                     <h4 className="font-bold text-white text-sm mb-1">Bạn có câu hỏi hoặc yêu cầu về dữ liệu cá nhân?</h4>
-                    <p className="text-xs text-slate-300">Đội ngũ bảo mật LensMath sẵn sàng tiếp nhận và giải đáp mọi băn khoăn của bạn.</p>
+                    <p className="text-xs text-slate-300">Đội ngũ quản trị LensMath sẵn sàng tiếp nhận và giải đáp mọi băn khoăn của bạn qua email:</p>
                   </div>
                   <a
                     href="mailto:eyeflazh@gmail.com"
                     className="btn btn-primary px-5 py-2.5 text-xs whitespace-nowrap"
                   >
-                    Gửi phản hồi cho chúng tôi
+                    eyeflazh@gmail.com
                   </a>
                 </div>
               </div>
