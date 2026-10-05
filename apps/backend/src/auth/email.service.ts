@@ -1,27 +1,71 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
+import { google, gmail_v1 } from 'googleapis';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private resend: Resend | null = null;
+  private gmail: gmail_v1.Gmail | null = null;
+  private transporter: nodemailer.Transporter | null = null;
   private readonly fromAddress: string;
   private readonly frontendUrl: string;
 
   constructor(private configService: ConfigService) {
-    const resendApiKey = this.configService.get<string>('RESEND_API_KEY');
-    const fromEmail    = this.configService.get<string>('SMTP_EMAIL') || 'onboarding@resend.dev';
-
     const rawFrontend = this.configService.get<string>('FRONTEND_URL');
     this.frontendUrl = rawFrontend ? rawFrontend.split(',')[0].trim() : 'http://localhost:3000';
-    this.fromAddress = `LensMath <${fromEmail}>`;
 
-    if (resendApiKey) {
-      this.resend = new Resend(resendApiKey);
-      this.logger.log(`[EmailService] ✅ Resend initialized (from: ${this.fromAddress})`);
+    // 1. Gmail REST API (OAuth2 qua HTTPS Port 443 - không bị chặn trên Render)
+    const gmailClientId     = this.configService.get<string>('GMAIL_CLIENT_ID');
+    const gmailClientSecret = this.configService.get<string>('GMAIL_CLIENT_SECRET');
+    const gmailRefreshToken = this.configService.get<string>('GMAIL_REFRESH_TOKEN');
+    const gmailUser         = this.configService.get<string>('GMAIL_USER') || this.configService.get<string>('SMTP_EMAIL');
+
+    // 2. SMTP Legacy fallback (Cổng 587/465)
+    const smtpEmail    = this.configService.get<string>('SMTP_EMAIL');
+    const smtpPassword = this.configService.get<string>('SMTP_PASSWORD');
+    const smtpPort     = parseInt(this.configService.get<string>('SMTP_PORT') || '587', 10);
+    const smtpHost     = this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com';
+
+    const senderEmail = gmailUser || smtpEmail;
+    this.fromAddress = senderEmail
+      ? `LensMath <${senderEmail}>`
+      : 'LensMath <noreply@lensmath.com>';
+
+    if (gmailClientId && gmailClientSecret && gmailRefreshToken && senderEmail) {
+      try {
+        const oauth2Client = new google.auth.OAuth2(
+          gmailClientId,
+          gmailClientSecret,
+          'https://developers.google.com/oauthplayground',
+        );
+        oauth2Client.setCredentials({ refresh_token: gmailRefreshToken });
+        this.gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+        this.logger.log(`[EmailService] ✅ Gmail REST API ready via HTTPS port 443 (${senderEmail})`);
+      } catch (err: any) {
+        this.logger.error('[EmailService] ❌ Failed to initialize Gmail REST API:', err.message);
+      }
+    } else if (smtpEmail && smtpPassword) {
+      this.transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpEmail, pass: smtpPassword },
+        family: 4, // Bắt buộc IPv4
+        connectionTimeout: 15000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      } as nodemailer.TransportOptions);
+
+      this.transporter.verify((err) => {
+        if (err) {
+          this.logger.error('[EmailService] ❌ Gmail SMTP connection failed:', err.message);
+        } else {
+          this.logger.log(`[EmailService] ✅ Gmail SMTP ready (${smtpEmail}:${smtpPort})`);
+        }
+      });
     } else {
-      this.logger.warn('[EmailService] ⚠️  RESEND_API_KEY not set. Emails sẽ chỉ được ghi ra console.');
+      this.logger.warn('[EmailService] ⚠️  No Gmail OAuth2 or SMTP configured. Falling back to console logs.');
     }
   }
 
@@ -264,29 +308,58 @@ export class EmailService {
 
   // ─── Core Send Method ─────────────────────────────────────────────────────────
   private async send(to: string, subject: string, html: string, fallbackUrl: string): Promise<void> {
-    if (!this.resend) {
-      this.logFallback(to, subject, fallbackUrl);
+    // 1. Ưu tiên Gmail REST API (Port 443 HTTPS)
+    if (this.gmail) {
+      try {
+        const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
+        const messageParts = [
+          `From: ${this.fromAddress}`,
+          `To: ${to}`,
+          'Content-Type: text/html; charset=utf-8',
+          'MIME-Version: 1.0',
+          `Subject: ${utf8Subject}`,
+          '',
+          html,
+        ];
+        const raw = Buffer.from(messageParts.join('\r\n'))
+          .toString('base64')
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+
+        const res = await this.gmail.users.messages.send({
+          userId: 'me',
+          requestBody: { raw },
+        });
+
+        this.logger.log(`[EmailService] ✅ Email sent to ${to} via Gmail REST API (Port 443) | ID: ${res.data.id}`);
+        return;
+      } catch (err: any) {
+        this.logger.error(`[EmailService] ❌ Failed to send to ${to} via Gmail REST API: ${err?.message}`);
+        this.logFallback(to, subject, fallbackUrl);
+        return;
+      }
+    }
+
+    // 2. Fallback SMTP (nếu cấu hình SMTP)
+    if (this.transporter) {
+      try {
+        const info = await this.transporter.sendMail({
+          from: this.fromAddress,
+          to,
+          subject,
+          html,
+        });
+        this.logger.log(`[EmailService] ✅ Email sent to ${to} via SMTP | MessageId: ${info.messageId}`);
+      } catch (err: any) {
+        this.logger.error(`[EmailService] ❌ Failed to send to ${to} via SMTP: ${err?.message}`);
+        this.logFallback(to, subject, fallbackUrl);
+      }
       return;
     }
 
-    try {
-      const { data, error } = await this.resend.emails.send({
-        from: this.fromAddress,
-        to,
-        subject,
-        html,
-      });
-
-      if (error) {
-        this.logger.error(`[EmailService] ❌ Failed to send to ${to}: ${error.message}`);
-        this.logFallback(to, subject, fallbackUrl);
-      } else {
-        this.logger.log(`[EmailService] ✅ Email sent to ${to} | MessageId: ${data?.id}`);
-      }
-    } catch (err: any) {
-      this.logger.error(`[EmailService] ❌ Failed to send to ${to}: ${err?.message}`);
-      this.logFallback(to, subject, fallbackUrl);
-    }
+    // 3. Fallback console log (nếu chưa cấu hình email service)
+    this.logFallback(to, subject, fallbackUrl);
   }
 
   // ─── Dev Fallback ─────────────────────────────────────────────────────────────
