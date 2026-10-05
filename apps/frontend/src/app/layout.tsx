@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Lora } from "next/font/google";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { GoogleReCaptchaProvider } from "react-google-recaptcha-v3";
+import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
 const inter = Inter({
@@ -40,9 +39,7 @@ export default function RootLayout({
         className="min-h-full flex flex-col"
         style={{ fontFamily: "'Inter', 'IBM Plex Sans', system-ui, sans-serif" }}
       >
-        <GoogleReCaptchaProvider reCaptchaKey={recaptchaSiteKey}>
-          <AuthProvider>{children}</AuthProvider>
-        </GoogleReCaptchaProvider>
+        <AppProviders recaptchaSiteKey={recaptchaSiteKey}>{children}</AppProviders>
       </body>
     </html>
   );
