@@ -1,52 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private transporter: nodemailer.Transporter | null = null;
+  private resend: Resend | null = null;
   private readonly fromAddress: string;
   private readonly frontendUrl: string;
 
   constructor(private configService: ConfigService) {
-    const smtpEmail    = this.configService.get<string>('SMTP_EMAIL');
-    const smtpPassword = this.configService.get<string>('SMTP_PASSWORD');
-    const smtpPort     = parseInt(this.configService.get<string>('SMTP_PORT') || '587', 10);
-
-    const smtpHost     = this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com';
+    const resendApiKey = this.configService.get<string>('RESEND_API_KEY');
+    const fromEmail    = this.configService.get<string>('SMTP_EMAIL') || 'onboarding@resend.dev';
 
     const rawFrontend = this.configService.get<string>('FRONTEND_URL');
     this.frontendUrl = rawFrontend ? rawFrontend.split(',')[0].trim() : 'http://localhost:3000';
-    this.fromAddress = smtpEmail
-      ? `LensMath <${smtpEmail}>`
-      : 'LensMath <noreply@lensmath.com>';
+    this.fromAddress = `LensMath <${fromEmail}>`;
 
-    if (smtpEmail && smtpPassword) {
-      this.transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpPort === 465, // true cho port 465 (SSL), false cho 587 (STARTTLS)
-        auth: {
-          user: smtpEmail,
-          pass: smtpPassword, // Gmail App Password
-        },
-        family: 4, // Bắt buộc IPv4 để tránh ENETUNREACH trên Render/Cloud host không có IPv6
-        connectionTimeout: 15000,
-        greetingTimeout: 10000,
-        socketTimeout: 15000,
-      } as nodemailer.TransportOptions);
-
-      // Kiểm tra kết nối lúc khởi động
-      this.transporter.verify((err) => {
-        if (err) {
-          this.logger.error('[EmailService] ❌ Gmail SMTP connection failed:', err.message);
-        } else {
-          this.logger.log(`[EmailService] ✅ Gmail SMTP ready (${smtpEmail}:${smtpPort})`);
-        }
-      });
+    if (resendApiKey) {
+      this.resend = new Resend(resendApiKey);
+      this.logger.log(`[EmailService] ✅ Resend initialized (from: ${this.fromAddress})`);
     } else {
-      this.logger.warn('[EmailService] ⚠️  SMTP_EMAIL / SMTP_PASSWORD not set. Falling back to console logs.');
+      this.logger.warn('[EmailService] ⚠️  RESEND_API_KEY not set. Emails sẽ chỉ được ghi ra console.');
     }
   }
 
@@ -289,19 +264,25 @@ export class EmailService {
 
   // ─── Core Send Method ─────────────────────────────────────────────────────────
   private async send(to: string, subject: string, html: string, fallbackUrl: string): Promise<void> {
-    if (!this.transporter) {
+    if (!this.resend) {
       this.logFallback(to, subject, fallbackUrl);
       return;
     }
 
     try {
-      const info = await this.transporter.sendMail({
+      const { data, error } = await this.resend.emails.send({
         from: this.fromAddress,
         to,
         subject,
         html,
       });
-      this.logger.log(`[EmailService] ✅ Email sent to ${to} | MessageId: ${info.messageId}`);
+
+      if (error) {
+        this.logger.error(`[EmailService] ❌ Failed to send to ${to}: ${error.message}`);
+        this.logFallback(to, subject, fallbackUrl);
+      } else {
+        this.logger.log(`[EmailService] ✅ Email sent to ${to} | MessageId: ${data?.id}`);
+      }
     } catch (err: any) {
       this.logger.error(`[EmailService] ❌ Failed to send to ${to}: ${err?.message}`);
       this.logFallback(to, subject, fallbackUrl);
