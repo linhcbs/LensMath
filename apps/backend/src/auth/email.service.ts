@@ -31,7 +31,11 @@ export class EmailService {
           user: smtpEmail,
           pass: smtpPassword, // Gmail App Password
         },
-      });
+        family: 4, // Bắt buộc IPv4 để tránh ENETUNREACH trên Render/Cloud host không có IPv6
+        connectionTimeout: 15000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      } as nodemailer.TransportOptions);
 
       // Kiểm tra kết nối lúc khởi động
       this.transporter.verify((err) => {

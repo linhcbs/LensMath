@@ -1,8 +1,12 @@
+import * as dns from 'node:dns';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 
 import helmet from 'helmet';
+
+// Force IPv4 first for all DNS lookups (prevents ENETUNREACH errors on cloud hosts like Render)
+dns.setDefaultResultOrder('ipv4first');
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');

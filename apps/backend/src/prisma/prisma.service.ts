@@ -1,14 +1,13 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { prisma, PrismaClient } from '@lensmath/db';
 
 @Injectable()
-export class PrismaService implements OnModuleInit, OnModuleDestroy {
+// Note: $connect() is intentionally omitted — Prisma lazy-connects on first query.
+// This prevents the app from blocking at startup waiting for the DB handshake
+// (which would cause Render to time out before the HTTP port is bound).
+export class PrismaService implements OnModuleDestroy {
   // Expose the shared PrismaClient instance
   readonly client: PrismaClient = prisma;
-
-  async onModuleInit() {
-    await this.client.$connect();
-  }
 
   async onModuleDestroy() {
     await this.client.$disconnect();
