@@ -214,11 +214,15 @@ export default function RegisterPage() {
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer', lineHeight: 1.5 }}>
             <input type="checkbox" required style={{ accentColor: 'var(--accent)', marginTop: '0.2rem' }} />
-            Tôi đồng ý với{' '}
             <span>
-              <a href="#" style={{ color: 'var(--accent-dark)', fontWeight: 600, textDecoration: 'none' }}>Điều khoản sử dụng</a>
+              Tôi đồng ý với{' '}
+              <Link href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-dark)', fontWeight: 600, textDecoration: 'none' }}>
+                Điều khoản sử dụng
+              </Link>
               {' '}và{' '}
-              <a href="#" style={{ color: 'var(--accent-dark)', fontWeight: 600, textDecoration: 'none' }}>Chính sách bảo mật</a>
+              <Link href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-dark)', fontWeight: 600, textDecoration: 'none' }}>
+                Chính sách bảo mật
+              </Link>
             </span>
           </label>
         </div>

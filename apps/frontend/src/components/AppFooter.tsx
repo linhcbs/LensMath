@@ -69,6 +69,16 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
                 Trình soạn thảo LaTeX
               </Link>
             </li>
+            <li>
+              <Link href="/terms" className="hover:text-[#E8B84B] transition-colors flex items-center gap-1 w-fit">
+                Điều khoản sử dụng
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className="hover:text-[#E8B84B] transition-colors flex items-center gap-1 w-fit">
+                Chính sách bảo mật
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -103,10 +113,12 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
             <span>for Math &amp; Art lovers.</span>
           </div>
 
-          <div className="flex items-center gap-4 text-slate-400">
+          <div className="flex flex-wrap items-center gap-4 text-slate-400">
             <Link href="/" className="hover:text-white transition-colors">Trang chủ</Link>
             <Link href="/blog" className="hover:text-white transition-colors">Blog</Link>
-            <Link href="/about" className="hover:text-[#E8B84B] transition-colors font-medium">About Us</Link>
+            <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
+            <Link href="/terms" className="hover:text-[#E8B84B] transition-colors">Điều khoản</Link>
+            <Link href="/privacy" className="hover:text-[#E8B84B] transition-colors">Bảo mật</Link>
           </div>
         </div>
       </div>

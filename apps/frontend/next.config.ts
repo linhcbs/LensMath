@@ -67,6 +67,31 @@ const nextConfig: NextConfig = {
         destination: '/auth/reset-password',
         permanent: true,
       },
+      {
+        source: '/privacy-policy',
+        destination: '/privacy',
+        permanent: true,
+      },
+      {
+        source: '/terms-of-service',
+        destination: '/terms',
+        permanent: true,
+      },
+      {
+        source: '/tos',
+        destination: '/terms',
+        permanent: true,
+      },
+      {
+        source: '/dieu-khoan',
+        destination: '/terms',
+        permanent: true,
+      },
+      {
+        source: '/chinh-sach-bao-mat',
+        destination: '/privacy',
+        permanent: true,
+      },
     ];
   },
 };
