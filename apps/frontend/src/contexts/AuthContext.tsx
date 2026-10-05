@@ -16,7 +16,7 @@ interface AuthContextType {
   user: User | null;
   accessToken: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, captchaToken?: string) => Promise<void>;
   loginWithTokens: (accessToken: string, refreshToken: string) => Promise<void>;
   register: (username: string, email: string, password: string, captchaToken?: string) => Promise<{ message: string }>;
   verifyEmail: (token: string) => Promise<{ message: string; accessToken?: string; refreshToken?: string; user?: User }>;
@@ -132,8 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [clearAuth]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const result = await authApi.login({ email, password });
+  const login = useCallback(async (email: string, password: string, captchaToken?: string) => {
+    const result = await authApi.login({ email, password, captchaToken });
     localStorage.setItem(TOKEN_KEY, result.accessToken);
     localStorage.setItem(REFRESH_KEY, result.refreshToken);
     setAccessToken(result.accessToken);

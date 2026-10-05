@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import AuthLayout from '@/components/auth/AuthLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError, getApiUrl } from '@/lib/api';
@@ -10,6 +11,7 @@ import { ApiError, getApiUrl } from '@/lib/api';
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,12 +19,18 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = useCallback(async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
     try {
-      await login(email, password);
+      // reCAPTCHA v3 — lấy token vô hình ngay trước khi đăng nhập
+      let captchaToken: string | undefined;
+      if (executeRecaptcha) {
+        captchaToken = await executeRecaptcha('login');
+      }
+
+      await login(email, password, captchaToken);
       router.push('/');
     } catch (err) {
       if (err instanceof ApiError) {
@@ -33,7 +41,7 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [executeRecaptcha, email, password, login, router]);
 
   const handleGoogleLogin = () => {
     window.location.href = `${getApiUrl()}/auth/google`;
@@ -124,6 +132,8 @@ export default function LoginPage() {
           </label>
           <Link href="/auth/forgot-password">Quên mật khẩu?</Link>
         </div>
+
+        {/* reCAPTCHA v3 — hoàn toàn vô hình, token được tạo ngầm khi submit */}
 
         <button type="submit" className="btn btn-primary max-w-full" disabled={isLoading} id="login-submit-btn" style={{ width: '100%' }}>
           {isLoading ? (

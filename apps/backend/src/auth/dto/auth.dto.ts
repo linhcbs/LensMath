@@ -34,6 +34,10 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   password: string;
+
+  @IsOptional()
+  @IsString()
+  captchaToken?: string;
 }
 
 export class ForgotPasswordDto {

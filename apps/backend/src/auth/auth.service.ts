@@ -84,22 +84,42 @@ export class AuthService {
     };
   }
 
-  async verifyCaptcha(token?: string): Promise<boolean> {
+  async verifyCaptcha(token?: string, action?: string): Promise<boolean> {
     const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY');
     if (!secretKey || secretKey === 'your_recaptcha_secret_key') {
       return true; // Optional/disabled if key not configured
     }
 
     if (!token) {
-      throw new BadRequestException('Vui lòng hoàn thành xác thực mã reCAPTCHA.');
+      throw new BadRequestException('Không thể xác thực reCAPTCHA, vui lòng thử lại.');
     }
 
     try {
       const verifyUrl = `https://www.google.com/recaptcha/api/siteverify?secret=${encodeURIComponent(secretKey)}&response=${encodeURIComponent(token)}`;
       const res = await fetch(verifyUrl, { method: 'POST' });
-      const data = (await res.json()) as { success?: boolean };
-      return !!data.success;
-    } catch {
+      const data = (await res.json()) as {
+        success?: boolean;
+        score?: number;
+        action?: string;
+        'error-codes'?: string[];
+      };
+
+      if (!data.success) return false;
+
+      // reCAPTCHA v3: validate score (>= 0.5) and action
+      if (typeof data.score === 'number') {
+        const minScore = 0.5;
+        if (data.score < minScore) {
+          throw new BadRequestException(`Xác thực reCAPTCHA thất bại (score: ${data.score}). Vui lòng thử lại.`);
+        }
+        if (action && data.action && data.action !== action) {
+          throw new BadRequestException('Xác thực reCAPTCHA không hợp lệ (action mismatch).');
+        }
+      }
+
+      return true;
+    } catch (err) {
+      if (err instanceof BadRequestException) throw err;
       throw new BadRequestException('Không thể xác thực reCAPTCHA, vui lòng thử lại.');
     }
   }
@@ -111,7 +131,7 @@ export class AuthService {
 
     const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY');
     if (secretKey && secretKey !== 'your_recaptcha_secret_key') {
-      const isCaptchaValid = await this.verifyCaptcha(captchaToken);
+      const isCaptchaValid = await this.verifyCaptcha(captchaToken, 'register');
       if (!isCaptchaValid) {
         throw new BadRequestException('Xác thực reCAPTCHA không thành công.');
       }
@@ -151,6 +171,14 @@ export class AuthService {
   // ─── Login ───────────────────────────────────────────────────────────────────
 
   async login(loginDto: LoginDto) {
+    const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY');
+    if (secretKey && secretKey !== 'your_recaptcha_secret_key') {
+      const isCaptchaValid = await this.verifyCaptcha(loginDto.captchaToken, 'login');
+      if (!isCaptchaValid) {
+        throw new BadRequestException('Xác thực reCAPTCHA không thành công.');
+      }
+    }
+
     const user = await this.usersService.findOne({ email: loginDto.email });
 
     if (!user) throw new UnauthorizedException('Email hoặc mật khẩu không chính xác.');

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, FormEvent, useMemo, useRef } from 'react';
+import { useState, FormEvent, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import ReCAPTCHA from 'react-google-recaptcha';
+import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import AuthLayout from '@/components/auth/AuthLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError, getApiUrl } from '@/lib/api';
@@ -23,6 +23,7 @@ function getPasswordStrength(password: string): { level: number; label: string }
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -33,16 +34,10 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [captchaToken, setCaptchaToken] = useState<string>('');
-  const recaptchaRef = useRef<ReCAPTCHA>(null);
-
   const strength = useMemo(() => getPasswordStrength(password), [password]);
-
   const strengthClass = strength.level === 1 ? 'weak' : strength.level === 2 ? 'medium' : 'strong';
 
-  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = useCallback(async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -57,31 +52,26 @@ export default function RegisterPage() {
       return;
     }
 
-    if (siteKey && !captchaToken) {
-      setError('Vui lòng hoàn thành xác thực reCAPTCHA trước khi tạo tài khoản.');
-      return;
-    }
-
     setIsLoading(true);
     try {
-      const result = await register(username, email, password, captchaToken || undefined);
+      // reCAPTCHA v3 — lấy token vô hình ngay trước khi gửi form
+      let captchaToken: string | undefined;
+      if (executeRecaptcha) {
+        captchaToken = await executeRecaptcha('register');
+      }
+
+      const result = await register(username, email, password, captchaToken);
       setSuccess(result.message || 'Đăng ký thành công! Vui lòng kiểm tra email bao gồm cả spam, thư rác để xác thực tài khoản.');
-      // Reset captcha after successful registration
-      recaptchaRef.current?.reset();
-      setCaptchaToken('');
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError('Đã xảy ra lỗi. Vui lòng thử lại.');
       }
-      // Reset captcha on error so user can retry
-      recaptchaRef.current?.reset();
-      setCaptchaToken('');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [executeRecaptcha, username, email, password, confirmPassword, register]);
 
   return (
     <AuthLayout>
@@ -233,19 +223,8 @@ export default function RegisterPage() {
           </label>
         </div>
 
-        {/* reCAPTCHA v2 – chỉ hiển thị khi NEXT_PUBLIC_RECAPTCHA_SITE_KEY được cấu hình */}
-        {siteKey && (
-          <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'center' }}>
-            <ReCAPTCHA
-              ref={recaptchaRef}
-              sitekey={siteKey}
-              onChange={(token) => setCaptchaToken(token ?? '')}
-              onExpired={() => setCaptchaToken('')}
-              onErrored={() => setCaptchaToken('')}
-              theme="light"
-            />
-          </div>
-        )}
+        {/* reCAPTCHA v3 — hoàn toàn vô hình, không có widget checkbox.
+            Google badge nhỏ sẽ xuất hiện ở góc dưới phải màn hình theo yêu cầu TOS. */}
 
         <button type="submit" className="btn btn-primary max-w-full" disabled={isLoading} id="register-submit-btn" style={{ width: '100%' }}>
           {isLoading ? (

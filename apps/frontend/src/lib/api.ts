@@ -170,7 +170,7 @@ export const authApi = {
   register: (data: { username: string; email: string; password: string; captchaToken?: string }) =>
     apiFetch<{ message: string; userId?: string }>('/auth/register', { method: 'POST', body: data }),
 
-  login: (data: { email: string; password: string }) =>
+  login: (data: { email: string; password: string; captchaToken?: string }) =>
     apiFetch<{
       accessToken: string;
       refreshToken: string;
