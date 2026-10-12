@@ -16,6 +16,7 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://lenzmath.dpdns.org"),
   title: "LensMath — Toán học & Nghệ thuật",
   description:
     "Không gian thảo luận trực tuyến dành cho những tâm hồn yêu thích toán học. Nơi họ hội tụ để cùng trao đổi, chia sẻ bài viết, giải toán và chiêm ngưỡng vẻ đẹp ẩn giấu đằng sau những con số. Hệ thống hỗ trợ gõ công thức chuẩn KaTeX, giúp việc trình bày lời giải mượt mà nhất.",

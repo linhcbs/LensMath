@@ -48,6 +48,17 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'lens-math-seven.vercel.app',
+          },
+        ],
+        destination: 'https://lenzmath.dpdns.org/:path*',
+        permanent: true,
+      },
+      {
         source: '/login',
         destination: '/auth/login',
         permanent: true,
