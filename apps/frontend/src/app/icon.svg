@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Gradient: Chalkboard Navy -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#283A60"/>
+      <stop offset="50%" stop-color="#1E2A45"/>
+      <stop offset="100%" stop-color="#111A2C"/>
+    </linearGradient>
+
+    <!-- Radiant Gold Gradient -->
+    <linearGradient id="goldVibrant" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5B8"/>
+      <stop offset="25%" stop-color="#FCD34D"/>
+      <stop offset="65%" stop-color="#E8B84B"/>
+      <stop offset="100%" stop-color="#C28A1E"/>
+    </linearGradient>
+
+    <!-- Glass Specular Highlight Gradient -->
+    <linearGradient id="glint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle Canvas with Golden Rim -->
+  <rect x="18" y="18" width="476" height="476" rx="120" fill="url(#bgGrad)" stroke="url(#goldVibrant)" stroke-width="18"/>
+
+  <!-- Optical Lens Ring (Bezel) -->
+  <circle cx="256" cy="256" r="192" fill="#141D30" stroke="url(#goldVibrant)" stroke-width="16"/>
+
+  <!-- Subtle Reticle Scale ring -->
+  <circle cx="256" cy="256" r="166" fill="none" stroke="#FDE68A" stroke-width="2.5" stroke-opacity="0.4" stroke-dasharray="10 8"/>
+
+  <!-- Glass Specular Highlight Arc -->
+  <path d="M 134 186 A 166 166 0 0 1 276 94" fill="none" stroke="url(#glint)" stroke-width="15" stroke-linecap="round"/>
+
+  <!-- Bold Mathematical Sigma Glyph (Σ) -->
+  <polygon points="
+    160,136 
+    342,136 
+    342,188 
+    308,188 
+    308,182 
+    216,182 
+    278,256 
+    216,330 
+    308,330 
+    308,324 
+    342,324 
+    342,376 
+    160,376 
+    160,336 
+    212,256 
+    160,176" 
+    fill="url(#goldVibrant)" 
+    stroke="#FFFDF0" 
+    stroke-width="3" 
+    stroke-linejoin="round"/>
+
+  <!-- Center-Right Optical Focal Spark (Tiêu điểm ánh sáng) -->
+  <g transform="translate(376, 256)">
+    <path d="M 0 -34 Q 0 0 34 0 Q 0 0 0 34 Q 0 0 -34 0 Q 0 0 0 -34 Z" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="9" fill="#38BDF8"/>
+    <circle cx="0" cy="0" r="4.5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Left Focal Reference Point -->
+  <circle cx="132" cy="256" r="6" fill="#FCD34D"/>
+</svg>

@@ -843,3 +843,20 @@ body {
   opacity: 1;
   transform: translateY(0);
 }
+
+/* =========================================
+   reCAPTCHA v3 Badge — prevent occlusion
+   ========================================= */
+
+/* Ensure the reCAPTCHA anchor/badge iframe is always on top
+   and not obscured by sticky navbars, modals, or overlays. */
+.grecaptcha-badge {
+  z-index: 9999 !important;
+  position: fixed !important;
+  bottom: 14px !important;
+  right: 14px !important;
+  /* Keep the badge visible and interactable */
+  pointer-events: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}

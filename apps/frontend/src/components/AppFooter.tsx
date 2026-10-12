@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Sigma, ArrowUpRight, Heart } from 'lucide-react';
+import { LensMathLogo } from './LensMathLogo';
 
 interface AppFooterProps {
   /** Optional variant: 'dark' (default for Hero/Landing/About) or 'light' (for standard blog pages) */
@@ -23,8 +24,11 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
       <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
         {/* Brand column */}
         <div className="md:col-span-5 flex flex-col gap-4">
-          <Link href="/" className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-1.5 w-fit">
-            Lens<span className="text-[#E8B84B]">Math</span>
+          <Link href="/" className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-2.5 w-fit group">
+            <LensMathLogo size={36} className="transition-transform duration-200 group-hover:scale-105" />
+            <span className="flex items-center gap-1">
+              Lens<span className="text-[#E8B84B]">Math</span>
+            </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E8B84B]/20 text-[#E8B84B] border border-[#E8B84B]/30 font-semibold">
               v1.0
             </span>

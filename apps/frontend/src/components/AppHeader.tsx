@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { NotificationBell } from './NotificationBell';
+import { LensMathLogo } from './LensMathLogo';
 import {
   PenSquare,
   LogOut,
@@ -98,9 +99,12 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
           {/* Logo */}
           <Link
             href="/"
-            className="text-xl font-extrabold tracking-tight text-white flex items-center gap-0.5 shrink-0"
+            className="text-xl font-extrabold tracking-tight text-white flex items-center gap-2 shrink-0 group"
           >
-            Lens<span className="text-[#E8B84B]">Math</span>
+            <LensMathLogo size={30} className="transition-transform duration-200 group-hover:scale-105" />
+            <span className="flex items-center gap-0.5">
+              Lens<span className="text-[#E8B84B]">Math</span>
+            </span>
           </Link>
 
           {/* Page badge (desktop only >= 1150px) */}
