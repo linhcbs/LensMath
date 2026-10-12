@@ -14,11 +14,10 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
 
   return (
     <footer
-      className={`w-full border-t transition-colors ${
-        isDark
-          ? 'bg-[#0E1520] border-white/10 text-white'
-          : 'bg-[#1E2A45] border-[#141D30] text-white'
-      }`}
+      className={`w-full border-t transition-colors ${isDark
+        ? 'bg-[#0E1520] border-white/10 text-white'
+        : 'bg-[#1E2A45] border-[#141D30] text-white'
+        }`}
     >
       {/* Upper footer content */}
       <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
@@ -31,7 +30,7 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
             </span>
           </Link>
           <p className="text-sm text-slate-300/80 leading-relaxed max-w-sm">
-            Nền tảng cộng đồng giao thoa giữa <strong>Toán học</strong> và <strong>Nghệ thuật Thị giác</strong>. Soạn thảo LaTeX chuẩn KaTeX, chia sẻ bài viết blog chuyên sâu và hỏi-đáp trực quan.
+            Nền tảng cộng đồng về <strong>Toán học</strong> và <strong>Nghệ thuật</strong>. Soạn thảo LaTeX chuẩn KaTeX, chia sẻ bài viết và hỏi-đáp trực quan.
           </p>
           <div className="flex items-center gap-3 text-xs text-[#E8B84B] font-mono">
             <span className="flex items-center gap-1">
@@ -59,11 +58,13 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
                 Blog Kiến thức
               </Link>
             </li>
-            <li>
-              <Link href="/about" className="hover:text-[#E8B84B] transition-colors flex items-center gap-1 w-fit">
-                About Us
-              </Link>
-            </li>
+            {process.env.NEXT_PUBLIC_ENABLE_ABOUT === 'true' && (
+              <li>
+                <Link href="/about" className="hover:text-[#E8B84B] transition-colors flex items-center gap-1 w-fit">
+                  About Us
+                </Link>
+              </li>
+            )}
             <li>
               <Link href="/editor" className="hover:text-[#E8B84B] transition-colors flex items-center gap-1 w-fit">
                 Trình soạn thảo LaTeX
@@ -116,7 +117,9 @@ export function AppFooter({ variant = 'dark' }: AppFooterProps) {
           <div className="flex flex-wrap items-center gap-4 text-slate-400">
             <Link href="/" className="hover:text-white transition-colors">Trang chủ</Link>
             <Link href="/blog" className="hover:text-white transition-colors">Blog</Link>
-            <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
+            {process.env.NEXT_PUBLIC_ENABLE_ABOUT === 'true' && (
+              <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
+            )}
             <Link href="/terms" className="hover:text-[#E8B84B] transition-colors">Điều khoản</Link>
             <Link href="/privacy" className="hover:text-[#E8B84B] transition-colors">Bảo mật</Link>
           </div>

@@ -164,8 +164,8 @@ export default function TermsOfServicePage() {
                       key={sec.id}
                       onClick={() => scrollTo(sec.id)}
                       className={`text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center gap-2.5 ${isActive
-                          ? 'bg-[#E8B84B]/15 text-[#E8B84B] font-semibold border border-[#E8B84B]/30'
-                          : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                        ? 'bg-[#E8B84B]/15 text-[#E8B84B] font-semibold border border-[#E8B84B]/30'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
                         }`}
                     >
                       <Icon size={14} className={isActive ? 'text-[#E8B84B]' : 'text-slate-400'} />
@@ -219,9 +219,9 @@ export default function TermsOfServicePage() {
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <ul className="list-disc pl-5 space-y-2 text-xs text-slate-300">
-                  <li><strong>Thông tin xác thực:</strong> Khi tạo tài khoản, bạn đồng ý cung cấp thông tin email và tên người dùng chính xác, không giả mạo cá nhân hay tổ chức khác.</li>
-                  <li><strong>Bảo mật mật khẩu:</strong> Bạn có trách nhiệm tự bảo quản thông tin đăng nhập cá nhân. Không chia sẻ mật khẩu hoặc cho người khác mượn tài khoản.</li>
-                  <li><strong>Trách nhiệm hành vi:</strong> Bạn chịu trách nhiệm hoàn toàn đối với mọi hoạt động diễn ra dưới tài khoản của mình. Nếu phát hiện tài khoản bị xâm nhập trái phép, bạn có nghĩa vụ thông báo ngay cho ban quản trị.</li>
+                  <li><strong>Thông tin xác thực:</strong> Khi tạo tài khoản, bạn đồng ý cung cấp thông tin email và tên người dùng không giả mạo cá nhân hay tổ chức khác.</li>
+                  <li><strong>Bảo mật mật khẩu:</strong> Bạn có trách nhiệm tự bảo quản thông tin đăng nhập cá nhân.</li>
+                  <li><strong>Trách nhiệm hành vi:</strong> Bạn chịu trách nhiệm hoàn toàn đối với mọi hoạt động diễn ra dưới tài khoản của mình.</li>
                   <li><strong>Chính sách một danh tính:</strong> Nghiêm cấm tạo hàng loạt tài khoản ảo (clone/sockpuppet) nhằm mục đích thao túng điểm tín nhiệm (Credit Points), spam bình luận hoặc gian lận thứ hạng.</li>
                 </ul>
               </div>
@@ -250,12 +250,6 @@ export default function TermsOfServicePage() {
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <h4 className="font-semibold text-white text-xs text-emerald-400">Tôn trọng sở hữu trí tuệ của người khác:</h4>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Nếu trích dẫn định lý, chứng minh, đề thi hoặc công trình nghiên cứu của tác giả khác, người dùng có nghĩa vụ ghi rõ nguồn gốc (Citations/References) theo đúng quy chuẩn học thuật trung thực.
-                  </p>
-                </div>
               </div>
             </section>
 

@@ -67,7 +67,7 @@ const FEATURES = [
     color: 'from-sky-500/20 to-sky-400/10',
     border: 'border-sky-400/30',
     iconColor: 'text-sky-400',
-    badge: 'Sắp ra mắt',
+    badge: 'coming soon',
     badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
     href: '#',
   },
@@ -75,11 +75,11 @@ const FEATURES = [
     icon: <BookOpen size={28} />,
     title: 'Blog Toán học',
     description:
-      'Chia sẻ bài viết chuyên sâu về toán học và nghệ thuật thị giác. Editor Markdown hỗ trợ LaTeX, ảnh và media đa dạng.',
+      'Chia sẻ bài viết chuyên sâu về toán học và nghệ thuật. Editor Markdown hỗ trợ LaTeX và ảnh.',
     color: 'from-[#E8B84B]/20 to-amber-400/10',
     border: 'border-[#E8B84B]/30',
     iconColor: 'text-[#E8B84B]',
-    badge: 'Đang hoạt động',
+    badge: 'Active',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
     href: '/blog',
   },
@@ -333,7 +333,7 @@ function HomeContent() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#E8B84B]/30 bg-[#E8B84B]/10 text-[#E8B84B] text-xs font-semibold tracking-wider uppercase">
             <Sparkles size={12} />
-            Nền tảng Toán học &amp; Nghệ thuật
+            Chào mừng đến với LensMath!
           </div>
 
           {/* Headline */}
@@ -341,7 +341,7 @@ function HomeContent() {
             className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight"
             style={{ fontFamily: 'var(--font-lora), Lora, Georgia, serif' }}
           >
-            Nơi giao thoa giữa{' '}
+            Giao điểm của{' '}
             <span
               className="relative inline-block"
               style={{
@@ -362,9 +362,8 @@ function HomeContent() {
 
           {/* Subtitle */}
           <p className="text-base sm:text-lg text-white/60 max-w-2xl leading-relaxed">
-            Cộng đồng trực tuyến để hỏi-đáp, chia sẻ blog và khám phá vẻ đẹp của toán học.
-            Mọi công thức đều được render chuẩn xác với{' '}
-            <span className="text-[#E8B84B] font-semibold">KaTeX</span>.
+            Không gian thảo luận trực tuyến dành cho những người yêu thích toán học. Nơi mọi người cùng trao đổi, chia sẻ bài viết, giải toán và chiêm ngưỡng vẻ đẹp ẩn giấu đằng sau những con số. Hệ thống hỗ trợ gõ công thức chuẩn {' '}
+            <span className="text-[#E8B84B] font-semibold">KaTeX</span>, giúp việc trình bày lời giải mượt mà nhất.
           </p>
 
           {/* Inline math preview with fixed height, smooth transition & proper vertical padding to prevent formula clipping */}
@@ -390,7 +389,7 @@ function HomeContent() {
               className="group flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-[#E8B84B] hover:bg-[#F0CC70] text-[#1A1E2C] shadow-[0_0_24px_rgba(232,184,75,0.3)] hover:shadow-[0_0_36px_rgba(232,184,75,0.45)] transition-all duration-200 hover:-translate-y-0.5"
             >
               <BookOpen size={16} />
-              Khám phá Blog
+              Khám phá bài viết
               <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
@@ -433,7 +432,7 @@ function HomeContent() {
       {/* ══════════════════════════════════════════════════
           STATS BAR
       ══════════════════════════════════════════════════ */}
-      <section
+      {/* <section
         id="stats-section"
         className="relative py-10 bg-gradient-to-r from-[#C99A2E] via-[#E8B84B] to-[#F0CC70] overflow-hidden"
       >
@@ -463,7 +462,7 @@ function HomeContent() {
             </div>
           ))}
         </div>
-      </section>
+      </section> */}
 
       {/* ══════════════════════════════════════════════════
           FEATURES SECTION
@@ -536,7 +535,7 @@ function HomeContent() {
                 className="text-2xl sm:text-3xl font-bold text-white"
                 style={{ fontFamily: 'var(--font-lora), Lora, serif' }}
               >
-                Khám phá nội dung từ cộng đồng
+                Khám phá bài viết từ cộng đồng
               </h2>
             </div>
             <Link
@@ -552,16 +551,16 @@ function HomeContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {loadingPosts
               ? Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="scroll-reveal">
-                    <PostCardSkeleton />
-                  </div>
-                ))
+                <div key={i} className="scroll-reveal">
+                  <PostCardSkeleton />
+                </div>
+              ))
               : latestPosts.length > 0
                 ? latestPosts.map((post) => (
-                    <div key={post.id} className="scroll-reveal">
-                      <PostCard post={post} />
-                    </div>
-                  ))
+                  <div key={post.id} className="scroll-reveal">
+                    <PostCard post={post} />
+                  </div>
+                ))
                 : (
                   <div className="col-span-3 text-center py-16 text-white/30 flex flex-col items-center gap-3 scroll-reveal">
                     <FileText size={40} className="opacity-30" />
@@ -605,7 +604,7 @@ function HomeContent() {
               Top Thành Viên Tích Cực
             </h2>
             <p className="text-white/50 text-sm max-w-xl mx-auto">
-              Tôn vinh những thành viên có nhiều đóng góp xuất sắc, giải đáp toán học và lan toả tri thức trong cộng đồng LensMath.
+              Vinh danh những thành viên có nhiều đóng góp xuất sắc, giải đáp toán học và lan toả tri thức trong cộng đồng LensMath.
             </p>
           </div>
 
@@ -688,11 +687,11 @@ function HomeContent() {
               className="text-3xl sm:text-4xl font-bold text-white leading-tight"
               style={{ fontFamily: 'var(--font-lora), Lora, serif' }}
             >
-              Bắt đầu hành trình{' '}
-              <span style={{ color: '#E8B84B' }}>toán học</span> của bạn ngay hôm nay
+              Bắt đầu gia nhập diễn đàn {' '}
+              <span style={{ color: '#E8B84B' }}>toán học</span> ngay hôm nay
             </h2>
             <p className="text-white/55 text-base leading-relaxed">
-              Miễn phí. Không giới hạn đọc. Đăng ký để đặt câu hỏi, chia sẻ bài viết và kết nối với hàng trăm thành viên yêu toán học.
+              Miễn phí. Không giới hạn lượt đọc. Đăng ký để viết bài, chia sẻ và kết nối với những thành viên yêu toán học khác.
             </p>
           </div>
 

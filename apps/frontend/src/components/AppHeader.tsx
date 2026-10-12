@@ -24,11 +24,10 @@ function MyPostsButton() {
   return (
     <Link
       href="/my-posts"
-      className={`flex items-center gap-1.5 mr-2 px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors ${
-        isActive
+      className={`flex items-center gap-1.5 mr-2 px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors ${isActive
           ? 'border-[#E8B84B] bg-[#E8B84B]/20 text-[#E8B84B]'
           : 'border-white/20 text-white/90 hover:text-white hover:bg-white/10'
-      }`}
+        }`}
       title="Xem và quản lý bài viết của bạn"
     >
       <FileEdit size={13} />
@@ -118,42 +117,40 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
           <nav className="hidden min-[1150px]:flex items-center gap-1">
             <Link
               href="/"
-              className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${
-                isActive('/') ? 'text-[#E8B84B]' : 'text-white/80 hover:text-white hover:bg-white/8'
-              }`}
+              className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${isActive('/') ? 'text-[#E8B84B]' : 'text-white/80 hover:text-white hover:bg-white/8'
+                }`}
             >
               Home
             </Link>
             <Link
               href="/blog"
-              className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${
-                isActive('/blog') || pathname.startsWith('/blog/')
+              className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${isActive('/blog') || pathname.startsWith('/blog/')
                   ? 'text-[#E8B84B]'
                   : 'text-white/80 hover:text-white hover:bg-white/8'
-              }`}
+                }`}
             >
               Blog
             </Link>
-            <Link
-              href="/about"
-              className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${
-                isActive('/about')
-                  ? 'text-[#E8B84B]'
-                  : 'text-white/80 hover:text-white hover:bg-white/8'
-              }`}
-            >
-              About Us
-            </Link>
+            {process.env.NEXT_PUBLIC_ENABLE_ABOUT === 'true' && (
+              <Link
+                href="/about"
+                className={`px-3 py-1 text-sm font-medium rounded-md transition-colors ${isActive('/about')
+                    ? 'text-[#E8B84B]'
+                    : 'text-white/80 hover:text-white hover:bg-white/8'
+                  }`}
+              >
+                About Us
+              </Link>
+            )}
 
             {/* Admin dedicated Reports Tab */}
             {isAdmin && (
               <Link
                 href="/admin/reports"
-                className={`flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-md transition-colors ${
-                  isActive('/admin/reports') || pathname.startsWith('/admin')
+                className={`flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-md transition-colors ${isActive('/admin/reports') || pathname.startsWith('/admin')
                     ? 'text-red-400 bg-red-500/20 border border-red-500/40'
                     : 'text-red-300 hover:text-white hover:bg-red-500/15'
-                }`}
+                  }`}
                 title="Trang quản trị báo cáo vi phạm"
               >
                 <ShieldAlert size={15} />
@@ -260,17 +257,15 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
       {/* ─── Slider Navigation Drawer (< 1150px) ─── */}
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-50 transition-opacity duration-300 min-[1150px]:hidden ${
-          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-50 transition-opacity duration-300 min-[1150px]:hidden ${mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
         onClick={() => setMobileMenuOpen(false)}
       />
 
       {/* Slider Drawer Panel */}
       <div
-        className={`fixed top-0 right-0 h-full w-[300px] sm:w-[340px] max-w-[85vw] bg-[#1E2A45] text-white z-50 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out min-[1150px]:hidden ${
-          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 h-full w-[300px] sm:w-[340px] max-w-[85vw] bg-[#1E2A45] text-white z-50 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out min-[1150px]:hidden ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
       >
         {/* Drawer Header */}
         <div className="h-16 px-5 border-b border-[#141D30] flex items-center justify-between shrink-0 bg-[#141D30]/60">
@@ -342,30 +337,29 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-              isActive('/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
-            }`}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive('/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+              }`}
           >
             Home
           </Link>
           <Link
             href="/blog"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-              isActive('/blog') || pathname.startsWith('/blog/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
-            }`}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive('/blog') || pathname.startsWith('/blog/') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+              }`}
           >
             Blog
           </Link>
-          <Link
-            href="/about"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-              isActive('/about') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
-            }`}
-          >
-            About Us
-          </Link>
+          {process.env.NEXT_PUBLIC_ENABLE_ABOUT === 'true' && (
+            <Link
+              href="/about"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive('/about') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                }`}
+            >
+              About Us
+            </Link>
+          )}
 
           {isAdmin && (
             <Link
@@ -401,9 +395,8 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
               <Link
                 href="/my-posts"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                  isActive('/my-posts') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
-                }`}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive('/my-posts') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                  }`}
               >
                 <FileEdit size={16} />
                 <span>Bài viết của tôi</span>
@@ -412,9 +405,8 @@ export function AppHeader({ pageName, hideNewPostButton = false, subBar }: AppHe
               <Link
                 href="/profile"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                  isActive('/profile') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
-                }`}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive('/profile') ? 'bg-[#E8B84B]/15 text-[#E8B84B]' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                  }`}
               >
                 <Award size={16} />
                 <span>Hồ sơ cá nhân</span>

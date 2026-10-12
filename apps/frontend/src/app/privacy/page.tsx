@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
                 Chính Sách Bảo Mật
               </h1>
               <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-                LensMath cam kết tôn trọng, bảo vệ thông tin cá nhân và dữ liệu học thuật của bạn. 
+                LensMath cam kết tôn trọng, bảo vệ thông tin cá nhân và dữ liệu học thuật của bạn.
                 Văn bản này làm rõ cách chúng tôi thu thập, sử dụng, tuân thủ chính sách dữ liệu Google OAuth và bảo mật thông tin người dùng.
               </p>
             </div>
@@ -150,7 +150,7 @@ export default function PrivacyPolicyPage() {
       {/* Main Content Layout */}
       <main className="max-w-5xl mx-auto px-6 py-12 flex-1 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          
+
           {/* Sticky Table of Contents (Desktop) */}
           <aside className="lg:col-span-4 sticky top-24 hidden lg:block">
             <div className="p-5 rounded-2xl bg-[#141D30]/80 border border-white/10 backdrop-blur-md">
@@ -166,11 +166,10 @@ export default function PrivacyPolicyPage() {
                     <button
                       key={sec.id}
                       onClick={() => scrollTo(sec.id)}
-                      className={`text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center gap-2.5 ${
-                        isActive
+                      className={`text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center gap-2.5 ${isActive
                           ? 'bg-[#E8B84B]/15 text-[#E8B84B] font-semibold border border-[#E8B84B]/30'
                           : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                      }`}
+                        }`}
                     >
                       <Icon size={14} className={isActive ? 'text-[#E8B84B]' : 'text-slate-400'} />
                       <span className="truncate">{sec.title}</span>
@@ -194,7 +193,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Policy Document Content */}
           <div className="lg:col-span-8 flex flex-col gap-10">
-            
+
             {/* 1. Tổng quan */}
             <section id="tong-quan" className="scroll-mt-28 p-6 sm:p-8 rounded-2xl bg-[#141D30]/40 border border-white/10">
               <div className="flex items-center gap-3 mb-4">
@@ -205,7 +204,7 @@ export default function PrivacyPolicyPage() {
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>
-                  Chào mừng bạn đến với <strong>LensMath</strong> (gọi tắt là &ldquo;chúng tôi&rdquo;, &ldquo;Nền tảng&rdquo; hoặc &ldquo;LensMath Project&rdquo;). Chúng tôi cung cấp không gian học tập, chia sẻ kiến thức toán học trực quan kết hợp nghệ thuật thị giác, hỗ trợ trình biên soạn KaTeX/LaTeX và diễn đàn thảo luận mở.
+                  Chào mừng bạn đến với <strong>LensMath </strong> (gọi tắt là &ldquo ;chúng tôi&rdquo;, &ldquo;Nền tảng&rdquo; hoặc &ldquo;LensMath Project&rdquo;). Chúng tôi cung cấp không gian học tập, chia sẻ kiến thức toán học trực quan kết hợp nghệ thuật thị giác, hỗ trợ trình biên soạn KaTeX/LaTeX và diễn đàn thảo luận mở.
                 </p>
                 <p>
                   Chính sách bảo mật này giải thích cách LensMath thu thập, xử lý, lưu trữ và bảo vệ dữ liệu khi bạn truy cập website hoặc sử dụng bất kỳ dịch vụ nào của chúng tôi. Bằng việc truy cập hoặc đăng ký tài khoản tại LensMath, bạn xác nhận rằng mình đã đọc, hiểu và đồng ý với các nội dung được quy định trong chính sách này.
@@ -226,7 +225,7 @@ export default function PrivacyPolicyPage() {
               </div>
               <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p>Chúng tôi phân loại các thông tin thu thập thành ba nhóm chính:</p>
-                
+
                 <div className="space-y-3">
                   <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
                     <h4 className="font-semibold text-white text-sm mb-1 text-[#E8B84B]">a. Dữ liệu tài khoản trực tiếp do bạn cung cấp</h4>
@@ -270,7 +269,7 @@ export default function PrivacyPolicyPage() {
                   <span className="text-xs text-[#E8B84B] font-mono">Google API Services User Data Policy Compliance</span>
                 </div>
               </div>
-              
+
               <div className="space-y-4 text-sm text-slate-200 leading-relaxed">
                 <p>
                   Khi bạn sử dụng tính năng <strong>&ldquo;Đăng nhập bằng Google&rdquo; (Google Sign-In / Google OAuth)</strong> trên LensMath, ứng dụng của chúng tôi sẽ yêu cầu quyền truy cập vào các phạm vi (scopes) cơ bản sau:

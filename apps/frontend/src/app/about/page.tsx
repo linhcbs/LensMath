@@ -1,5 +1,6 @@
 'use client';
 
+import { notFound } from 'next/navigation';
 import React from 'react';
 import Link from 'next/link';
 import { AppHeader } from '@/components/AppHeader';
@@ -110,6 +111,10 @@ const TEAM_MEMBERS = [
 const BEAUTIFUL_FORMULA = `$$\\oint_C \\mathbf{E} \\cdot d\\mathbf{l} = -\\dfrac{\\partial}{\\partial t} \\iint_S \\mathbf{B} \\cdot d\\mathbf{S}$$`;
 
 export default function AboutPage() {
+  if (process.env.NEXT_PUBLIC_ENABLE_ABOUT !== 'true') {
+    notFound();
+  }
+
   useScrollReveal(0.12);
 
   return (

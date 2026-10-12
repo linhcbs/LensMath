@@ -23,7 +23,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             Lens<span>Math</span>
           </h1>
           <p className="auth-brand-tagline">
-            Nơi giao thoa giữa Toán học và Nghệ thuật.<br />
+            Giao điểm của Toán học và Nghệ thuật.<br />
             Khám phá, chia sẻ và kết nối với cộng đồng yêu Toán.
           </p>
           <div className="auth-brand-formula">

@@ -16,16 +16,16 @@ export class EmailService {
     this.frontendUrl = rawFrontend ? rawFrontend.split(',')[0].trim() : 'http://localhost:3000';
 
     // 1. Gmail REST API (OAuth2 qua HTTPS Port 443 - không bị chặn trên Render)
-    const gmailClientId     = this.configService.get<string>('GMAIL_CLIENT_ID');
+    const gmailClientId = this.configService.get<string>('GMAIL_CLIENT_ID');
     const gmailClientSecret = this.configService.get<string>('GMAIL_CLIENT_SECRET');
     const gmailRefreshToken = this.configService.get<string>('GMAIL_REFRESH_TOKEN');
-    const gmailUser         = this.configService.get<string>('GMAIL_USER') || this.configService.get<string>('SMTP_EMAIL');
+    const gmailUser = this.configService.get<string>('GMAIL_USER') || this.configService.get<string>('SMTP_EMAIL');
 
     // 2. SMTP Legacy fallback (Cổng 587/465)
-    const smtpEmail    = this.configService.get<string>('SMTP_EMAIL');
+    const smtpEmail = this.configService.get<string>('SMTP_EMAIL');
     const smtpPassword = this.configService.get<string>('SMTP_PASSWORD');
-    const smtpPort     = parseInt(this.configService.get<string>('SMTP_PORT') || '587', 10);
-    const smtpHost     = this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com';
+    const smtpPort = parseInt(this.configService.get<string>('SMTP_PORT') || '587', 10);
+    const smtpHost = this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com';
 
     const senderEmail = gmailUser || smtpEmail;
     this.fromAddress = senderEmail
@@ -94,7 +94,7 @@ export class EmailService {
               </div>
               <div style="margin-top:8px;">
                 <span style="display:inline-block;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;font-size:11px;font-weight:600;letter-spacing:1px;padding:3px 12px;border-radius:20px;text-transform:uppercase;">
-                  Nơi giao thoa giữa Toán học &amp; Nghệ thuật
+                  Giao điểm của Toán học &amp; Nghệ thuật
                 </span>
               </div>
             </td>

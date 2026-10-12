@@ -18,7 +18,7 @@ const lora = Lora({
 export const metadata: Metadata = {
   title: "LensMath — Toán học & Nghệ thuật",
   description:
-    "Cộng đồng trực tuyến kết hợp diễn đàn hỏi-đáp và blog chia sẻ kiến thức toán học cùng nghệ thuật thị giác.",
+    "Không gian thảo luận trực tuyến dành cho những tâm hồn yêu thích toán học. Nơi họ hội tụ để cùng trao đổi, chia sẻ bài viết, giải toán và chiêm ngưỡng vẻ đẹp ẩn giấu đằng sau những con số. Hệ thống hỗ trợ gõ công thức chuẩn KaTeX, giúp việc trình bày lời giải mượt mà nhất.",
   verification: {
     google: "5d7Cz41A_oXKr7hpYRMcOqkLDIUp4AckyJs_wBfDv58",
   },
