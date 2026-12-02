@@ -1,5 +1,440 @@
 # LensMath
 
+LensMath is an online community platform that connects people passionate
+about Mathematics and Art/Photography. The project combines an academic
+Q&A model (similar to Stack Exchange) with a visual knowledge-sharing
+news/blog platform (similar to Medium), featuring intuitive support for
+mathematical formulas through LaTeX (KaTeX).
+
+This document provides instructions for setting up the platform
+architecture and running the project in a local environment.
+
+------------------------------------------------------------------------
+
+## 1. System Architecture & Design Decisions
+
+### Why Choose a Monorepo (NPM Workspaces)?
+
+Instead of splitting the project into multiple separate repositories
+(frontend/backend/database), a **Monorepo** using **NPM Workspaces**
+offers several key benefits:
+
+1.  **Unified Codebase:** The frontend, backend, and database schema
+    source code are all stored in a single repository, making it easier
+    to maintain code consistency.
+2.  **Shared Database Schema (@lensmath/db):** The `packages/database`
+    package contains the Prisma schema, compiled and packaged as an
+    internal npm library. Both the NestJS backend and Next.js frontend
+    (through Server Components/Server Actions) can directly import this
+    library to interact with the database in a type-safe manner.
+3.  **Simplified Installation & Operation:** Run `npm install` from the
+    root directory to link all workspaces and install dependencies for
+    the individual applications.
+4.  **Simplified CI/CD:** Build, test, and deployment workflows can be
+    easily configured from a single Git repository (for example,
+    deploying the frontend to Vercel and the backend to Railway/Render
+    from the same repository).
+
+### Directory Structure
+
+``` text
+/lensmath (workspace root)
+├── apps/
+│   ├── frontend/         # Next.js 16 (React 19, Tailwind CSS v4, ESLint, App Router)
+│   └── backend/          # NestJS 11 (Express, Config, Prisma, Jest)
+├── packages/
+│   └── database/         # Prisma library + Shared DB Client (@lensmath/db)
+├── docker-compose.yml    # Configuration for running PostgreSQL & Redis containers locally
+├── .env.example          # Environment variable configuration template
+├── .env                  # Local environment variables (ignored by Git)
+├── .gitignore            # Git ignore configuration
+└── package.json          # NPM Workspaces configuration and shortcut commands
+```
+
+------------------------------------------------------------------------
+
+## 2. Database Schema Design (Prisma)
+
+The detailed database design uses **Prisma ORM** with **PostgreSQL**,
+and fully supports the entities required by the technical documentation:
+
+-   **User:** Manages accounts (Admin/Member/Guest roles) and stores
+    `creditPoints` reputation points for gamification.
+-   **Post:** Manages long-form blog posts, supports Markdown + LaTeX,
+    and includes a `locale` field to accommodate a multilingual
+    structure in the future.
+-   **Category:** Categories for classifying forum questions (e.g.,
+    Algebra, Calculus, Geometry).
+-   **Question:** Forum questions with tags, each belonging to a
+    specific category.
+-   **Answer:** Answers to questions. Supports accepted answers through
+    `isSolved` (pinned to the top) and threaded discussions through
+    `parentAnswerId`.
+-   **Comment:** Comments under posts or answers. Supports hierarchical
+    discussions through `parentCommentId`.
+-   **Vote:** A polymorphic-like relationship that stores
+    upvotes/downvotes (+1/-1). Uses composite unique constraints
+    (`userId` + the ID of the voted entity) to ensure that each user can
+    vote only once per entity.
+-   **Tag:** Content classification tags, with automatically created
+    implicit many-to-many (N-N) relationships to Post and Question.
+-   **Badge & UserBadge:** Badges awarded based on defined criteria. A
+    many-to-many relationship through the `UserBadge` join table records
+    when each badge was earned (`awardedAt`).
+-   **Report:** Records reports of violations involving Posts,
+    Questions, Answers, and Comments for Admin moderation.
+-   **Notification:** An in-app real-time notification system (bell
+    icon) for interaction events.
+
+> \[!NOTE\] Database performance is optimized by adding specific indexes
+> to foreign-key fields and fields commonly used for filtering and
+> sorting (e.g., `createdAt` for descending chronological order,
+> `creditPoints` for member rankings, content status, etc.).
+
+------------------------------------------------------------------------
+
+## 3. Local Setup & Run Instructions
+
+### Prerequisites
+
+-   **Node.js:** Version `>= 20` (v24+ recommended).
+-   **NPM:** Version `>= 10` (supports workspaces).
+-   **Docker & Docker Compose** (for quickly running PostgreSQL & Redis
+    databases).
+
+### Step 1: Copy the Environment Configuration File
+
+From the root directory, create an `.env` file from `.env.example`:
+
+``` bash
+cp .env.example .env
+```
+
+The default `.env` file is already configured with the settings required
+to connect to PostgreSQL and Redis running in local Docker containers.
+
+### Step 2: Start the Database & Cache (Docker)
+
+Start the containers running PostgreSQL and Redis in detached mode:
+
+``` bash
+docker compose up -d
+```
+
+### Step 3: Install Dependencies
+
+Run the install command from the root directory so that NPM
+automatically installs and links the workspaces:
+
+``` bash
+npm install
+```
+
+### Step 4: Create the Database and Generate the Client
+
+Compile the Prisma schema and run the initial migration to create the
+tables in the local PostgreSQL database:
+
+``` bash
+# Create database tables through Prisma migration (dev mode)
+npm run db:migrate
+
+# Build and package the @lensmath/db package
+npm run build --workspace=packages/database
+```
+
+### Step 5: Run the Servers in Development Mode
+
+You can run each service separately or run them simultaneously:
+
+-   **Run the NestJS Backend:**
+
+    ``` bash
+    npm run dev:backend
+    ```
+
+    The backend will be available at: <http://localhost:4000/api>
+
+-   **Run the Next.js Frontend:**
+
+    ``` bash
+    npm run dev:frontend
+    ```
+
+    The frontend will be available at: <http://localhost:3000>
+
+------------------------------------------------------------------------
+
+## 4. Health-check Endpoints & Connection Verification
+
+When the backend development server is running (`npm run dev:backend`),
+you can call the following endpoints to verify the setup:
+
+1.  **Greeting API:**
+    -   **URL:** `GET http://localhost:4000/api`
+    -   **Response:** `"Welcome to LensMath API!"`
+2.  **Health Check API:**
+    -   **URL:** `GET http://localhost:4000/api/health`
+
+    -   **Description:** This endpoint automatically executes a
+        connection-check query (`SELECT 1`) against PostgreSQL through
+        Prisma.
+
+    -   **Successful Response (200 OK):**
+
+        ``` json
+        {
+          "status": "OK",
+          "database": "CONNECTED",
+          "timestamp": "2026-07-28T09:35:00.000Z"
+        }
+        ```
+
+------------------------------------------------------------------------
+
+## 5. Running Tests
+
+The project is preconfigured with unit tests and end-to-end (E2E)
+integration tests for the NestJS backend:
+
+-   **Run Unit Tests:**
+
+    ``` bash
+    npm run test --workspace=apps/backend
+    ```
+
+-   **Run All Unit Tests & E2E Tests:**
+
+    ``` bash
+    npm run test:all
+    ```
+
+------------------------------------------------------------------------
+
+## 6. Other Useful Commands
+
+-   **Open the Prisma Studio visual interface (manage database data
+    through a UI):**
+
+    ``` bash
+    npm run db:studio
+    ```
+
+    Then visit: <http://localhost:5555>
+
+-   **Build the entire application for production:**
+
+    ``` bash
+    # Build Backend
+    npm run build:backend
+
+    # Build Frontend
+    npm run build:frontend
+    ```
+
+------------------------------------------------------------------------
+
+## 7. Sharing an Internal Preview with the Team (Without Making It Public on the Internet)
+
+When you need to invite **non-developer team members** (testers, PMs,
+designers, etc.) to directly explore and test the web app, while
+**keeping the source code and data off the public Internet**, there are
+three secure options:
+
+### Option 1: Share over a Local Area Network (LAN) / Internal Wi-Fi (Simplest --- Same Office / Same Home)
+
+If your computer and the non-developers' computers are connected to the
+same Wi-Fi or wired LAN:
+
+1.  **Find your computer's local IP address:**
+
+    -   **Linux / macOS:** Open a terminal and run `ip a` or `ifconfig`
+        (look for an address such as `192.168.x.x` or `10.x.x.x`).
+    -   **Windows:** Open Command Prompt and run `ipconfig` (look for
+        the *IPv4 Address* field). *(Example: your computer's IP address
+        is `192.168.1.50`.)*
+
+2.  **Configure the `.env` file in the root directory:**
+
+    ``` env
+    # Set the frontend to call the API through your computer's LAN IP
+    NEXT_PUBLIC_API_URL=http://192.168.1.50:4000/api
+    FRONTEND_URL=http://192.168.1.50:3000
+    ```
+
+3.  **Run the servers with the flag that listens on all network
+    interfaces (`-H 0.0.0.0`):**
+
+    -   **Terminal 1 (Backend):**
+
+        ``` bash
+        npm run dev:backend
+        ```
+
+    -   **Terminal 2 (Frontend):**
+
+        ``` bash
+        npm run dev --workspace=apps/frontend -- -H 0.0.0.0
+        ```
+
+4.  **Send the link to the team:**
+
+    Team members on the same Wi-Fi network can simply open a browser and
+    visit:
+
+    👉 **`http://192.168.1.50:3000`**
+
+------------------------------------------------------------------------
+
+### Option 2: Share through a Mesh Virtual Private Network (Tailscale) --- Recommended for Remote Work (WFH)
+
+If team members work remotely or use different Wi-Fi networks, but you
+**absolutely do not want to expose ports to the public Internet**:
+
+1.  Install **[Tailscale](https://tailscale.com/)** (free, with
+    one-click installation on Windows / Mac / Linux / iOS / Android).
+
+2.  Create a shared Tailnet for the team and invite members to join.
+
+3.  Each device will receive its own private IP address (for example,
+    `100.80.90.100`).
+
+4.  Configure `.env`:
+
+    ``` env
+    NEXT_PUBLIC_API_URL=http://100.80.90.100:4000/api
+    FRONTEND_URL=http://100.80.90.100:3000
+    ```
+
+5.  Run the development server with `-H 0.0.0.0` and send
+    `http://100.80.90.100:3000` to colleagues who have connected to
+    Tailscale. All data is encrypted end-to-end over the private
+    WireGuard protocol.
+
+------------------------------------------------------------------------
+
+### Option 3: Run the Full Stack through Docker on an Internal Server (On-Premise)
+
+If your organization has a desktop computer or internal server in the
+office:
+
+1.  Clone the source code onto that machine.
+
+2.  Create the corresponding `.env` file.
+
+3.  Run a single command with Docker Compose Production:
+
+    ``` bash
+    docker compose -f docker-compose.prod.yml up -d --build
+    ```
+
+4.  PostgreSQL, Redis, the NestJS backend, and the Next.js frontend will
+    all start automatically as containers. Anyone on the office network
+    can access the application using the server's IP address on port
+    `3000`.
+
+------------------------------------------------------------------------
+
+## 8. Deployment Guide
+
+LensMath is designed to be flexible and supports two common deployment
+models:
+
+------------------------------------------------------------------------
+
+### Option 1: Full-stack Deployment with Docker Compose (VPS / Dedicated Server / Cloud VM)
+
+Suitable when renting a VPS (Ubuntu 22.04 / 24.04 on DigitalOcean,
+Hetzner, AWS EC2, Linode, etc.):
+
+#### 1. Install Docker & Docker Compose on the VPS
+
+``` bash
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+```
+
+#### 2. Clone the Project and Configure Environment Variables
+
+``` bash
+git clone <YOUR_REPOSITORY_URL> /opt/lensmath
+cd /opt/lensmath
+
+# Copy the production environment configuration file
+cp .env.example .env
+nano .env
+```
+
+*Enter the production configuration values:*
+
+-   `POSTGRES_PASSWORD`: A strong database password
+-   `JWT_SECRET` & `JWT_REFRESH_SECRET`: Random secret strings
+-   `FRONTEND_URL`: `https://lensmath.yourdomain.com`
+-   `NEXT_PUBLIC_API_URL`: `https://api.lensmath.yourdomain.com/api` (or
+    `https://lensmath.yourdomain.com/api` if using an Nginx reverse
+    proxy)
+
+#### 3. Start the System
+
+``` bash
+# Build and run all services in detached mode
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Run the initial database migration
+docker compose -f docker-compose.prod.yml exec backend npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+```
+
+#### 4. Configure Nginx Reverse Proxy & HTTPS SSL Certificates (Optional)
+
+Install Nginx and Certbot to point your domain name to the server and
+obtain free HTTPS certificates:
+
+``` bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+sudo certbot --nginx -d yourdomain.com -d api.yourdomain.com
+```
+
+------------------------------------------------------------------------
+
+### Option 2: Managed Cloud Deployment (Vercel + Render / Railway + Managed Database)
+
+Suitable for a modern Serverless / PaaS architecture with low costs and
+automatic scaling:
+
+#### 1. Database (PostgreSQL & Redis)
+
+-   Use **Neon.tech**, **Supabase**, or **Railway PostgreSQL**.
+-   Obtain a connection string in the following format:
+    `postgresql://user:password@host:5432/lensmath?sslmode=require`.
+
+#### 2. Backend (NestJS) → Deploy to Render / Railway / Fly.io
+
+-   **Root Directory:** `apps/backend` (or the monorepo root).
+-   **Build Command:**
+    `npm run db:generate && npm run build --workspace=packages/database && npm run build --workspace=apps/backend`
+-   **Start Command:** `npm run start:prod --workspace=apps/backend`
+-   **Environment Variables:**
+    -   `DATABASE_URL`: PostgreSQL URL from Step 1.
+    -   `JWT_SECRET`, `JWT_REFRESH_SECRET`: Secret keys.
+    -   `FRONTEND_URL`: The frontend's Vercel URL (e.g.,
+        `https://lensmath.vercel.app`).
+    -   `CLOUDINARY_URL` / `RESEND_API_KEY`: Media/email service keys,
+        if applicable.
+
+#### 3. Frontend (Next.js) → Deploy to Vercel
+
+-   Import the GitHub repository into [Vercel](https://vercel.com).
+-   **Framework Preset:** `Next.js`.
+-   **Root Directory:** `./` (or `apps/frontend`).
+-   **Build Command:**
+    `npm run build --workspace=packages/database && npm run build --workspace=apps/frontend`
+-   **Environment Variables:**
+    -   `NEXT_PUBLIC_API_URL`:
+        `https://your-backend-service.onrender.com/api`
+
+===================================================================
+# LensMath
+
 LensMath là nền tảng cộng đồng trực tuyến kết nối giữa những người đam mê Toán học và Nghệ thuật/Nhiếp ảnh. Dự án kết hợp mô hình hỏi-đáp học thuật (dạng Stack Exchange) và trang tin/blog chia sẻ kiến thức trực quan (dạng Medium) với sự hỗ trợ công thức Toán LaTeX (KaTeX) trực quan.
 
 Tài liệu này hướng dẫn khởi tạo kiến trúc nền tảng và vận hành dự án ở môi trường local.
